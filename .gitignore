@@ -10,8 +10,15 @@ coverage/
 
 # Local environment files — NEVER commit real credentials.
 # .env.example is the committed template and must stay tracked.
+# `.env` is NOT used by this Vite app and must never be committed either
+# (it can contain values from other tooling on the machine).
+.env
 .env.local
 .env*.local
+
+# Workspace artifacts that are not part of the project source
+tool-results/
+upload/
 
 # Logs and OS/editor artifacts
 logs/
