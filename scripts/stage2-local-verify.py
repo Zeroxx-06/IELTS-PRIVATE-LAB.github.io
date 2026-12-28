@@ -239,12 +239,12 @@ def main():
     h.psql(
         "insert into auth.users (id, email, raw_user_meta_data) values "
         f"('{SUB_STUDENT}', 'student@stub.test', "
-        "'{\"full_name\":\"Student One\",\"avatar_url\":\"https://avatar.stub/student.png\"}', "
+        """'{"full_name":"Student One","avatar_url":"https://avatar.stub/student.png"}), """
         f"('{SUB_INVITED}', 'invited@stub.test', '{{}}'), "
         f"('{SUB_SUSPENDED}', 'suspended@stub.test', '{{}}'), "
         f"('{SUB_UNKNOWN}', 'unknown@stub.test', '{{}}'), "
         f"('{SUB_SELFHEAL}', 'selfheal@stub.test', "
-        "'{\"full_name\":\"Self Heal\",\"avatar_url\":\"https://avatar.stub/self.png\"}');"
+        """'{"full_name":"Self Heal","avatar_url":"https://avatar.stub/self.png"});"""
     )
     print("fixtures inserted (auth.users inserts fired the constructive trigger)")
 
