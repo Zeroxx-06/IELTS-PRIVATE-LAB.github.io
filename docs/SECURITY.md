@@ -1,8 +1,8 @@
 # SECURITY — IELTS LAB — PRIVATE EDITION
 
-> **Status: stub.** This document is completed in **Stage 2 (Database & Security)**, which adds Row Level Security policies, Google-only authentication with the approved-email allowlist, private storage buckets and protected answer keys. Nothing below is placeholder speculation — it describes rules that are already active in Stage 1.
+> **Status: Stage 2 delivered.** The full architecture (authentication flow, allowlist, RLS policies, trigger behavior, secret rules, known limitations) now lives in **[docs/STAGE-2-SECURITY.md](docs/STAGE-2-SECURITY.md)**. The rules below remain active and binding.
 
-## Key handling (active now, Stage 1)
+## Key handling (active since Stage 1, unchanged)
 
 The browser uses only the **publishable key** (`sb_publishable_...`) provided through the `VITE_SUPABASE_PUBLISHABLE_KEY` environment variable. It is designed to be exposed in browser code; real data protection comes from Row Level Security policies, which Stage 2 adds.
 
@@ -10,9 +10,8 @@ The **secret key** (`sb_secret_...`) and any legacy **service-role credential** 
 
 Legacy JWT-style anon keys (`eyJ...`) are not used in this project at all — the validator rejects them and asks for the current publishable key instead.
 
-## What Stage 2 will document
+## Stage 2 security model (delivered)
 
-- Row Level Security policies for every table (owner and invited-friends access model).
-- Google-only sign-in configuration and the approved-email allowlist (authentication alone never grants access).
-- Private storage buckets and upload rules.
-- Session handling, redirect rules and audit considerations for admin actions.
+- Authorization is enforced in PostgreSQL: the `allowed_users` allowlist is sealed for clients, all private tables are protected by RLS that requires an approved and active member, and the `auth.users` sign-up trigger rejects unapproved/suspended accounts before they become usable.
+- The frontend gate (`ProtectedRoute`) shapes the experience only — it is never the security boundary.
+- Storage buckets, audit logging and admin-role powers are NOT part of Stage 2; they arrive with the stages that need them and will follow the same RLS/least-privilege patterns documented in `docs/STAGE-2-SECURITY.md`.

@@ -2,7 +2,11 @@
 
 This is the complete beginner walkthrough for **Stage 1 — Foundation**. The coding agent has already created all files, installed dependencies, and run the tests; you only do the account setup, keys, and verification. Perform the steps in order and do not skip ahead.
 
-Sections for Stage 2 and later stages will be added when those stages are requested ("Will be added in Stage 2" and so on).
+> **Already past Stage 1?** Stage 2 (database, owner bootstrap, Google
+> provider and first sign-in test) has its own walkthrough:
+> **[docs/STAGE-2-SUPABASE-SETUP.md](docs/STAGE-2-SUPABASE-SETUP.md)**.
+
+Sections for Stage 3 and later stages will be added when those stages are requested.
 
 ---
 
