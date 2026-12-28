@@ -16,6 +16,12 @@ coverage/
 .env.local
 .env*.local
 
+# Supabase CLI local artifacts (project link cache, local secrets env).
+# supabase/config.toml IS committed — it contains no secrets by design.
+supabase/.temp/
+supabase/.branches/
+supabase/.env
+
 # Workspace artifacts that are not part of the project source
 tool-results/
 upload/

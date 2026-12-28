@@ -1,0 +1,78 @@
+# Supabase CLI configuration — IELTS LAB — PRIVATE EDITION
+# Reference: https://supabase.com/docs/guides/local-development/cli/config
+#
+# This file configures the LOCAL development stack and tells the CLI where
+# migrations and tests live. It NEVER contains secrets:
+#   * Google OAuth credentials for the hosted project are entered ONLY in the
+#     Supabase Dashboard (Authentication -> Sign In / Up -> Google).
+#   * The two frontend variables live in .env.local (git-ignored).
+#
+# Migrations: supabase/migrations/  (applied with `supabase db push` to the
+#             hosted project, `supabase db reset` locally)
+# Tests:      supabase/tests/       (run with `supabase test db` locally)
+
+project_id = "ielts-lab-private"
+
+[api]
+enabled = true
+port = 54321
+# Mirror production: only the "public" schema is exposed through the Data API.
+# The "private" helper schema is intentionally NOT listed.
+schemas = ["public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+shadow_port = 54320
+
+[studio]
+enabled = true
+port = 54323
+
+[auth]
+enabled = true
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["http://localhost:5173"]
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+enable_refresh_token_reuse = false
+# Account creation happens only through Google OAuth; there is no
+# email/password sign-up anywhere in this product.
+enable_signup = true
+enable_anonymous_sign_ins = false
+
+[auth.email]
+# No email/password sign-up (Google-only platform, by product decision).
+enable_signup = false
+
+# ---------------------------------------------------------------------------
+# Google provider — intentionally left EMPTY here so no OAuth client secret
+# can ever land in this committed file. The hosted project is configured in
+# the Supabase Dashboard (see docs/STAGE-2-SUPABASE-SETUP.md, Step 4).
+# To test sign-in against the LOCAL stack instead, uncomment and export the
+# two values as real shell environment variables (never commit them):
+# [auth.external.google]
+# enabled = true
+# client_id = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)"
+# secret = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)"
+# ---------------------------------------------------------------------------
+
+# ---------------------------------------------------------------------------
+# The native "Before User Created" auth hook — THE sign-up gate.
+#
+# Function body: private.hook_before_user_created(jsonb) -> jsonb
+# (created by supabase/migrations/20261228120000_private_auth_security.sql)
+#
+# On the HOSTED project you enable it in the Dashboard instead:
+#   Authentication -> Hooks -> "Before User Created hook" -> Postgres function
+#   (schema `private`, function `hook_before_user_created`)
+# The migration already grants EXECUTE to supabase_auth_admin and revokes it
+# from anon/authenticated/public; the Dashboard applies the same grants.
+#
+# Uncomment the section below ONLY if your CLI version accepts this section
+# and you want the LOCAL stack to gate signups exactly like production:
+# [auth.hook.before_user_created]
+# enabled = true
+# uri = "pg-functions://postgres/private/hook_before_user_created"
+# ---------------------------------------------------------------------------
