@@ -1,2 +1,23 @@
+# Pre-existing workspace entries (preserved — do not remove)
 skills/
 node_modules/
+
+# Build output
+dist/
+dist-ssr/
+coverage/
+.vite/
+
+# Local environment files — NEVER commit real credentials.
+# .env.example is the committed template and must stay tracked.
+.env.local
+.env*.local
+
+# Logs and OS/editor artifacts
+logs/
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
