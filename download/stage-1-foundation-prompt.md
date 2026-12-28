@@ -18,7 +18,7 @@ If the MASTER DEVELOPMENT PROMPT for IELTS LAB — PRIVATE EDITION is available 
 1. Completely free. No subscriptions, payments, pricing pages, premium plans, advertisements, or paid API requirements of any kind — now or ever.
 2. Private and invitation-only. No public student registration. No email/password login. No username/password login. No GitHub login. Google login is the only authentication method (wired in Stage 2). Unapproved Google accounts must never access private data.
 3. No fake functionality. Every visible button must do something real. Pages for features that have not been built yet must honestly say so — they must never pretend to work, show fake data, or contain buttons that do nothing.
-4. No secrets in frontend code. Never hardcode API keys, OAuth client secrets, or the Supabase service_role key anywhere in src/. All VITE_ variables are exposed to the browser by design; real data protection comes from Row Level Security policies added in Stage 2.
+4. No secrets in frontend code. Never hardcode API keys, OAuth client secrets, or any private Supabase key — the secret key (`sb_secret_...`) or the legacy service_role key — anywhere in src/. The only Supabase key the browser ever uses is the publishable key (`sb_publishable_...`) provided through `VITE_SUPABASE_PUBLISHABLE_KEY`. All VITE_ variables are exposed to the browser by design; real data protection comes from Row Level Security policies added in Stage 2.
 5. Real persistence only. Never use browser localStorage as the primary database for important records (from Stage 2 onward all records live in Supabase PostgreSQL).
 6. Beginner-friendly. The owner is a beginner using Windows. Whenever manual work is required, provide exact step-by-step instructions with Windows PowerShell commands and clearly marked placeholders such as <YOUR_PROJECT_URL>. Never invent configuration values.
 7. Report honestly. Never claim something works if it was not built or not tested. List anything unfinished explicitly.
@@ -31,14 +31,14 @@ If the MASTER DEVELOPMENT PROMPT for IELTS LAB — PRIVATE EDITION is available 
 - This is the first implementation stage. The working directory may be empty except, possibly, for documentation derived from the master prompt. If any files already exist, inspect them, preserve anything that works, and build on top of them.
 - The full build plan has 13 milestones. Stage 1 corresponds to **MILESTONE 1 — FOUNDATION** in the master prompt.
 - All later capabilities are OUT OF SCOPE here. Your job is to build the foundation they will stand on — nothing more, nothing less.
-- Revision note: this document incorporates three owner corrections that take precedence over any earlier copy of this prompt: (1) the credential-scan rule in Section 8 — the literal word `service_role` is allowed in validation code, tests, and security documentation, but no actual service-role credential may ever appear in frontend code or committed files; (2) the official component count is 19 top-level components (Sections 6.4 and 16); (3) Git-history safety — inspect before initializing, preserve existing history and remotes (Sections 3, 13, 14, and 16).
+- Revision note: this document incorporates owner corrections that take precedence over any earlier copy of this prompt: (1) the Supabase browser key is the CURRENT publishable key — the environment variable is `VITE_SUPABASE_PUBLISHABLE_KEY` and real keys start with `sb_publishable_`; the legacy "anon public" JWT key is not used anywhere in this project; (2) `validateEnv()` (Section 7.1), the credential scan (Section 8), and the tests (Section 11) reject secret keys starting with `sb_secret_` and legacy JWT keys starting with `eyJ`, while the literal words `service_role` and `sb_secret_` remain allowed ONLY as explanatory examples in security documentation and validation tests — never together with a real value; (3) the official component count is 19 top-level components (Sections 6.4 and 16); (4) Git-history safety — inspect before initializing, record `git status --short`, stage only Stage 1 files, never commit unrelated owner changes, and preserve existing history, branches, and remotes (Sections 3, 13, 14, and 16).
 
 ## 3. STEP 0 — MANDATORY READ-ONLY INSPECTION (DO THIS FIRST)
 
 Before writing any code:
 
 1. Inspect the working directory completely. List every existing file and folder.
-2. Identify any existing code, documentation, dependencies, or configuration files. Also determine (read-only) whether the directory is already a Git repository (`git rev-parse --is-inside-work-tree`) and, if so, record its current branch, recent history, and remotes (`git remote -v`, `git log --oneline -5`).
+2. Identify any existing code, documentation, dependencies, or configuration files. Also determine (read-only) whether the directory is already a Git repository (`git rev-parse --is-inside-work-tree`) and, if so, record its current branch, recent history (`git log --oneline -5`), remotes (`git remote -v`), and working-tree state (`git status --short`) so that pre-existing owner changes are known before anything is staged or committed.
 3. Confirm whether any of the following already exist anywhere: Supabase client code, authentication logic, SQL migrations, payment or subscription logic, or examination features. They should not. If they do, report them and do not delete working functionality.
 4. Produce a short Inspection Summary: what exists, what is missing, and the exact Stage 1 plan (files to create, commands to run, order of work).
 5. Do not modify or delete anything during inspection. Inspection is strictly read-only.
@@ -264,34 +264,42 @@ Requirements:
 
 ### 7.1 Environment variables
 
-- `src/lib/config/env.ts` reads `import.meta.env.VITE_SUPABASE_URL` and `import.meta.env.VITE_SUPABASE_ANON_KEY`.
+- `src/lib/config/env.ts` reads `import.meta.env.VITE_SUPABASE_URL` and `import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY`. `VITE_SUPABASE_ANON_KEY` does not exist in this project.
 - `validateEnv()` returns `{ ok, missing: string[], invalid: string[] }`. Validation rules:
-  - Both variables must be non-empty.
-  - URL must parse and start with `https://`.
-  - Reject any value that contains the literal string `service_role` (this protects against pasting the wrong key; show a clear message explaining the difference). The literal text `service_role` inside this validation code and its tests is allowed — see Section 8.
-- The app must NEVER print environment values in logs, errors, or the UI. Variable NAMES are fine.
+  - Both `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` are required and must be non-empty.
+  - The URL must be a valid HTTPS Supabase project URL: it must parse, must start with `https://`, and its host must end with `.supabase.co`.
+  - The key must use the CURRENT publishable-key format: it must start with `sb_publishable_`.
+  - Reject a key starting with `sb_secret_` — that is the PRIVATE secret key and must never be placed in frontend code or in any `VITE_` variable; show a clear message explaining this.
+  - Reject a legacy JWT-style key starting with `eyJ` — show a clear message explaining that this project uses the current `sb_publishable_` publishable key instead of the legacy anon/JWT key.
+  - Do NOT rely on searching for the literal word `service_role` to identify a secret key — the modern secret key uses the `sb_secret_` prefix. (The literal strings `service_role` and `sb_secret_` inside this validation code and its tests are allowed as explanatory examples — see Section 8.)
+- The app must NEVER log, display, store, or expose any environment VALUE — including any key value or any recognizable part of one — in logs, error messages, or the UI. Error messages refer to variables by NAME only.
 
 ### 7.2 Supabase client
 
-- `src/lib/supabase/client.ts`: creates and exports a single `createClient(url, anonKey)` instance with default session persistence. Export a `getSupabaseClient()` accessor that throws a descriptive error if configuration is missing — but the UI must never reach that error because SetupRequiredPage intercepts first.
+- `src/lib/supabase/client.ts`: creates and exports a single `createClient(url, publishableKey)` instance with default session persistence, where `publishableKey` comes from `VITE_SUPABASE_PUBLISHABLE_KEY` — never a secret key. Export a `getSupabaseClient()` accessor that throws a descriptive error if configuration is missing — but the UI must never reach that error because SetupRequiredPage intercepts first.
 - Do NOT configure any auth provider, do NOT run any SQL, do NOT create any table, bucket, or policy in this stage.
 
 ### 7.3 Health check
 
-- `src/hooks/useSupabaseHealth.ts` performs a real connectivity check: `GET {supabaseUrl}/auth/v1/health` with the anon key passed in the `apikey` header.
+- `src/hooks/useSupabaseHealth.ts` performs a real connectivity check: `GET {supabaseUrl}/auth/v1/health` with the publishable key from `VITE_SUPABASE_PUBLISHABLE_KEY` sent in the `apikey` request header. Never send a secret key.
 - States: `checking` → `connected` | `unreachable` (network error) | `error` (non-OK HTTP response) | `unconfigured` (missing env).
 - The System status card on the dashboard consumes this hook. Handle all failure states gracefully — the app must never crash because Supabase is down, paused, or misconfigured.
 
 ## 8. SECURITY REQUIREMENTS FOR STAGE 1
 
 - `.gitignore` must exclude: `node_modules/`, `dist/`, `.env.local`, `.env*.local`, `coverage/`, `.DS_Store`, log files, `.vite/`, editor folders — and must NOT exclude `.env.example` (use a negation rule if needed).
-- `.env.example` contains ONLY placeholders and explanatory comments (see Section 14 for the exact template). Real values never go into `.env.example`.
-- Credential scan (must pass before every commit): NO actual credential may appear in the committed source. Search all committed files for JWT-shaped strings (anything starting with `eyJ`), long base64 or hex-style secrets, and any Supabase or third-party API key — none may exist. The literal text `service_role` IS ALLOWED in exactly three places: the environment validation code in `src/lib/config/env.ts` (which checks for that string), the tests that verify that rejection behavior (Section 11, test 1), and security documentation such as docs/SECURITY.md. The literal word must never appear together with, or as part of, an actual key, secret, token, or credential value, and no actual service-role key may exist in any frontend file or committed file. If an actual service-role credential is ever found in a committed file, stop and report it to the owner in the completion report so it can be treated as compromised.
+- `.env.example` contains ONLY placeholders (for example `sb_publishable_YOUR_KEY`) and explanatory comments (see Section 14, Step 5 for the exact template). Real values never go into `.env.example` — not even the real publishable key value.
+- Credential scan (must pass before every commit): NO actual credential may appear in ANY committed file — source code, documentation, configuration, or build files. The scan must reject:
+  - Any actual `sb_secret_` secret key.
+  - Any JWT-shaped credential beginning with `eyJ`.
+  - Any actual service-role credential or any other private API secret.
+  - Any real credential accidentally committed anywhere, in any file type.
+  The literal words `service_role` and `sb_secret_` ARE ALLOWED in exactly two kinds of places — security documentation such as docs/SECURITY.md and the validation tests (Section 11, test 1) — strictly as explanatory examples of what the scan rejects. They must never appear together with, or as part of, an actual key, secret, token, or credential value, and no actual secret or service-role credential may exist in any frontend file or committed file. A publishable key (`sb_publishable_...`) is designed to be exposed in browser code, but its real value must still stay out of every committed file and out of `.env.example`. If an actual secret, service-role, or other private credential is ever found in a committed file, stop and report it to the owner in the completion report so it can be treated as compromised and rotated.
 - No `dangerouslySetInnerHTML` anywhere (React's default escaping is your XSS baseline for this stage).
 - Error messages shown to users are human-readable and never include stack traces, URLs with keys, or environment values.
 - Do not store anything meaningful in localStorage in this stage.
 - Run `npm audit` and report the result; fix high/critical vulnerabilities or explain why they are acceptable.
-- Full Supabase security (RLS policies, private buckets, protected answer keys) is documented and implemented in Stage 2; docs/SECURITY.md stub says so explicitly.
+- docs/SECURITY.md (stub) also contains one honest "Key handling" paragraph NOW: it explains that the browser uses only the publishable key (`sb_publishable_...`) via `VITE_SUPABASE_PUBLISHABLE_KEY`, that `sb_secret_...` and any service-role credential are private and must never enter frontend code, `.env.local`, or Git, and that full Supabase security (RLS policies, private buckets, protected answer keys) is documented and implemented in Stage 2.
 
 ## 9. RESPONSIVE DESIGN AND ACCESSIBILITY
 
@@ -314,7 +322,7 @@ Requirements:
 
 Configure Vitest + React Testing Library + jsdom (setup file registers jest-dom matchers). Tests are colocated as `*.test.tsx` / `*.test.ts`. All of the following are REQUIRED:
 
-1. **env validation** — missing variables are reported; a value containing `service_role` is rejected with a clear message; valid values pass. Values are never exposed.
+1. **env validation** — missing variables are reported; a key starting with `sb_publishable_` passes; a key starting with `sb_secret_` is rejected with a clear message; a legacy JWT-style key starting with `eyJ` is rejected with the explanation that this project uses the current publishable key; a URL that is not a valid HTTPS Supabase project URL is rejected. Key values are never exposed in any error message. (The literal strings `sb_secret_` and `service_role` may appear in these tests only as explanatory example values — never as real credentials.)
 2. **Button** — renders its label; `disabled` blocks clicks; `loading` shows a spinner and blocks clicks.
 3. **Badge** — renders each variant.
 4. **Modal** — opens; closes on Escape; closes on backdrop click; focus is trapped.
@@ -335,16 +343,17 @@ Quality gates — run ALL of them and fix every failure (do not hide problems wi
 
 - **README.md** (root): project name and "Private — invitation only" note; one-paragraph description; explicit line that this is a private practice platform, not affiliated with IELTS(tm) or Cambridge Assessment, and that all practice content is original or properly licensed; tech stack table; prerequisites; quick start (5 steps); npm scripts table; a build-stage roadmap table listing Stages 1–13 with Stage 1 as the current stage; links to docs/.
 - **docs/SETUP.md**: the full beginner walkthrough for Stage 1 on Windows PowerShell (a tutorial-style expansion of Section 14, including troubleshooting such as "Supabase free-tier projects pause after inactivity — restore the project from the dashboard if the health check says Unreachable"). Sections for Stage 2 onward are clearly marked "Will be added in Stage 2".
-- **docs/SECURITY.md**, **docs/DATABASE.md**, **docs/DEPLOYMENT.md**, **docs/USER_GUIDE.md**: created as explicit stubs, each stating in its first line which stage will complete it (2, 2, 13, and 3+ respectively). No half-written fake content.
+- **docs/SECURITY.md**, **docs/DATABASE.md**, **docs/DEPLOYMENT.md**, **docs/USER_GUIDE.md**: created as explicit stubs, each stating in its first line which stage will complete it (2, 2, 13, and 3+ respectively). No half-written fake content. docs/SECURITY.md additionally carries the real "Key handling" paragraph required by Section 8.
 - Code comments where behavior is non-obvious; no unexplained TODO/FIXME left behind.
 
 ## 13. GIT REQUIREMENTS
 
-- **Inspect before touching Git.** During Step 0 you already determined whether the directory is already a Git repository. Apply the matching case below.
-- **If a repository already exists:** do NOT run `git init`, do not delete, rename, or replace existing remotes, do not rewrite, squash, or force-push existing history, and do not create duplicate repositories or branches. Preserve all existing history and remotes exactly as they are, and commit the Stage 1 changes on top of the existing history, on the repository's current branch (use `main` only if that is already the current branch or the repository has no commits yet).
-- **If no repository exists:** initialize Git on the `main` branch and make the Stage 1 commit.
+- **Inspect before touching Git.** During Step 0 you already determined whether the directory is already a Git repository, and you recorded `git status --short`. Apply the matching case below.
+- **If a repository already exists:** do NOT run `git init`, do not delete, rename, or replace existing remotes, do not rewrite, squash, or force-push existing history, and do not create duplicate repositories or branches. Preserve all existing history, branches, and remotes exactly as they are, and commit the Stage 1 changes on top of the existing history, on the repository's current branch (use `main` only if that is already the current branch or the repository has no commits yet).
+- **Stage selectively — never `git add .` blindly in an existing repository.** Stage only the files this Stage 1 implementation created or changed (`git add <specific-path>` for each one). Do not stage pre-existing owner changes or unrelated untracked files. If the working tree already contains unrelated changes and the Stage 1 changes cannot be safely separated from them, do NOT commit anything — report the situation in the completion report and leave every existing change untouched.
+- **If no repository exists:** initialize Git on the `main` branch and make the Stage 1 commit. Even here, review `git status` before committing and confirm `.env.local` is not staged.
 - Keep commits minimal and purposeful: one coherent Stage 1 commit (for example "Stage 1: Foundation — scaffold, design system, layouts, routing, Supabase client"), or the smallest reviewable set — no unnecessary incremental commits.
-- Verify `git check-ignore .env.local` outputs the file path and `git status` does not list `.env.local`.
+- Verify `git check-ignore .env.local` outputs the file path, `git ls-files .env.local` outputs nothing, and `git status` does not list `.env.local`.
 - Pushing to GitHub is a manual owner step (Section 14, Step 9) because it needs the owner's GitHub account. If a remote already points to the owner's repository, reuse it; never add a duplicate remote.
 
 ## 14. MANUAL OWNER STEPS — BEGINNER, WINDOWS POWERSHELL (ALSO REPRODUCE IN docs/SETUP.md)
@@ -376,25 +385,26 @@ Open this folder in your AI coding tool (Codex or Z.ai Code) and paste this enti
 5. Plan: Free. Click "Create new project" and wait 1–3 minutes while it provisions.
 
 **Step 4 — Copy your two browser-safe values**
-1. In the Supabase dashboard, open Project Settings (gear icon) then "API".
-2. Copy the "Project URL" — it looks like `https://xxxxxxxxxxxx.supabase.co`.
-3. Copy the "anon public" key under Project API keys.
-   - The anon key is designed to be used in browsers. It is not your private secret; real protection comes from Row Level Security, which is added in Stage 2.
-   - NEVER copy the `service_role` key into the app or any frontend file. NEVER commit any key to GitHub.
+1. In the Supabase dashboard, open the **Connect** button at the top of the project page, or go to Project Settings (gear icon) → API Keys → "Publishable and secret API keys".
+2. Copy the **Project URL** — it looks like `https://YOUR_PROJECT_REF.supabase.co`.
+3. Copy the **Publishable key** — it starts with `sb_publishable_`.
+   - `sb_publishable_...` is the browser-safe key. It is designed to be used in browser code. It is not your private secret; real protection comes from Row Level Security, which is added in Stage 2.
+   - `sb_secret_...` is the PRIVATE secret key. NEVER put it in frontend code, NEVER put it in `.env.local` with a `VITE_` prefix, and NEVER commit it to GitHub. If a secret key is ever pasted into the app or committed by mistake, treat it as compromised and rotate it in the Supabase dashboard.
+   - Do NOT copy the legacy "anon public" JWT key (the long key starting with `eyJ`). If you see a legacy `service_role` key listed, ignore it — never copy it into the app either. NEVER commit any key to GitHub.
 4. Do NOT configure Google OAuth yet — that belongs to Stage 2.
 
 **Step 5 — Create .env.local in the project folder**
 Create a file named exactly `.env.local` containing exactly these two lines with your own values pasted in:
-```
-VITE_SUPABASE_URL=https://xxxxxxxxxxxx.supabase.co
-VITE_SUPABASE_ANON_KEY=your-anon-public-key-here
+```env
+VITE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_YOUR_KEY
 ```
 Optional PowerShell helper:
 ```powershell
 New-Item -ItemType File -Path .env.local -Force
 notepad .env.local
 ```
-Save and close. Leave `.env.example` untouched — it is the template and must never contain real values.
+Save and close. `.env.example` (created by the coding agent) carries the same two lines with placeholders instead of your real values — it is the template and must never contain real values.
 
 **Step 6 — Let the coding agent build, then run the app**
 After the agent finishes Stage 1, run:
@@ -411,23 +421,22 @@ Open http://localhost:5173 in your browser.
 - Press F12 — the browser console must show no red errors.
 - Shrink the window to phone width: the sidebar becomes a hamburger drawer.
 
-**Step 8 — Git commit (the agent does this, you verify)**
-First check whether the folder is already a Git repository:
+**Step 8 — Verify the agent's Git work (the coding agent performs the commit; you only verify)**
+The coding agent has already made the Stage 1 commit and must have preserved any existing history. Verify its work in PowerShell:
 ```powershell
-git rev-parse --is-inside-work-tree
+git rev-parse --is-inside-work-tree    # must print: true
+git log --oneline -5
+git status
+git check-ignore .env.local
+git ls-files .env.local
 ```
-- If it prints `true`, a repository already exists: do NOT run `git init`. Existing history and remotes are preserved exactly; you can view them with `git log --oneline -5` and `git remote -v`.
-- If it prints an error (not a repository), initialize:
-```powershell
-git init
-```
-Then, in either case:
-```powershell
-git add .
-git status        # .env.local must NOT appear in the list
-git commit -m "Stage 1: Foundation"
-```
-If `.env.local` appears in git status, STOP and fix `.gitignore` before committing anything.
+What each check must show:
+- `git rev-parse --is-inside-work-tree` prints `true` — the folder is a Git repository (the agent initialized it only if none existed).
+- `git log --oneline -5` lists the Stage 1 commit (for example "Stage 1: Foundation — scaffold, design system, layouts, routing, Supabase client") as the most recent one. If the folder was already a Git repository before Stage 1, your pre-existing commits must still appear below it.
+- `git status` must NOT list `.env.local` anywhere. It may show your own pre-existing uncommitted changes — those belong to you, must remain untouched, and must not be staged or committed by anyone.
+- `git check-ignore .env.local` prints `.env.local` — proof that the file is ignored.
+- `git ls-files .env.local` prints NOTHING — proof that the file is not tracked.
+If any check fails — especially if `.env.local` is listed by `git status` or printed by `git ls-files` — STOP. Do not push anything to GitHub. Tell the coding agent to fix `.gitignore` and untrack the file before you continue with Step 9.
 
 **Step 9 — Private GitHub repository (needed for deployment in Stage 13)**
 1. Go to https://github.com, sign in, click "New repository", name it `ielts-lab-private`, select **Private**, do NOT add a README, .gitignore, or license, then click "Create repository".
@@ -482,11 +491,13 @@ Then STOP. Do not begin any Stage 2 work.
 - [ ] The dashboard welcome page shows real system information (health check state, project host, build plan) and explicitly says real statistics arrive in Stage 3.
 
 **Supabase and environment**
-- [ ] `git check-ignore .env.local` passes and `.env.local` is not tracked by Git.
-- [ ] `.env.example` contains placeholders only.
+- [ ] The app uses `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`; no reference to `VITE_SUPABASE_ANON_KEY` remains anywhere in code, documentation, `.env.example`, or tests.
+- [ ] A current publishable key (starting with `sb_publishable_`) connects successfully: with valid variables the System status card shows Supabase: Connected; with wrong values it shows a friendly Unreachable state, no crash.
+- [ ] A key starting with `sb_secret_` and a legacy JWT-style key starting with `eyJ` are both rejected by validation with a clear explanation, and no key value is ever logged or displayed.
 - [ ] With missing environment variables the app shows SetupRequiredPage (variable names only, no values, no crash).
-- [ ] With valid variables the System status card shows Supabase: Connected; with wrong values it shows a friendly Unreachable state, no crash.
-- [ ] The credential scan passes: no actual key, secret, token, or JWT (`eyJ...`) anywhere in committed files; the literal word `service_role` appears only in the environment validation code, the tests that verify its rejection, and security documentation.
+- [ ] `git check-ignore .env.local` passes; `.env.local` is ignored, not tracked by Git, and not committed.
+- [ ] `.env.example` contains placeholders only (no real publishable key value).
+- [ ] The credential scan passes: no actual `sb_secret_` key, no JWT-shaped credential (`eyJ...`), no actual service-role credential, and no other real API secret exists in any committed file (source, documentation, configuration, or build files); the literal words `service_role` and `sb_secret_` appear only as explanatory examples in security documentation and validation tests, never together with a real value.
 
 **Security and policy**
 - [ ] No pricing, subscription, payment, advertisement, or public-registration UI exists anywhere.
@@ -495,7 +506,7 @@ Then STOP. Do not begin any Stage 2 work.
 
 **Documentation and Git**
 - [ ] README.md and docs/SETUP.md fully cover Stage 1 including Windows PowerShell steps and troubleshooting; the four stub docs state their completion stages.
-- [ ] Git state is safe and correct: any pre-existing repository kept its history and remotes untouched (no `git init` over an existing repository, no duplicate remotes, no history rewrites or branch renames of existing history); if no repository existed, Git was initialized on `main`; the Stage 1 commit exists; `.env.local` is absent from the commit and from GitHub.
+- [ ] Git state is safe and correct: any pre-existing repository kept its history, branches, and remotes untouched (no `git init` over an existing repository, no duplicate remotes, no history rewrites or branch renames of existing history); if no repository existed, Git was initialized on `main`; only files created or changed by Stage 1 were committed, and any unrelated pre-existing owner changes remain preserved and untouched in the working tree; the Stage 1 commit exists; `.env.local` is absent from the commit and from GitHub.
 
 **Scope discipline**
 - [ ] No Stage 2+ work has started: no SQL migrations, no tables, no RLS, no OAuth configuration, no storage buckets, no dashboard statistics, no examination features, no AI features, no deployment configuration.
