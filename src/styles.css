@@ -1,0 +1,130 @@
+@import "tailwindcss";
+
+/*
+ * IELTS LAB — PRIVATE EDITION · Design tokens (Stage 1)
+ *
+ * The master palette values follow the current owner visual direction.
+ * Derived tokens are clearly marked below. The dark theme is the only
+ * theme in Stage 1, but every token is a CSS custom property so a light
+ * theme can be added later without refactoring components.
+ */
+
+@theme inline {
+  --color-background: var(--background);
+  --color-sidebar: var(--sidebar);
+  --color-panel: var(--panel);
+  --color-panel-secondary: var(--panel-secondary);
+  --color-border: var(--border);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-success: var(--success);
+  --color-error: var(--error);
+  --color-warning: var(--warning);
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+
+  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+:root {
+  /* Master palette — current owner direction */
+  --background: #090b10;
+  --sidebar: #0d1017;
+  --panel: #10131b;
+  --panel-secondary: #141823;
+  --border: #242936;
+  --text-primary: #f2f3f6;
+  --text-secondary: #858b9b;
+
+  /* Derived tokens */
+  --text-muted: #5c6270;
+  --accent: #c9f36a;
+  --accent-hover: #d9f78f;
+  --accent-soft: rgba(201, 243, 106, 0.12);
+  --on-accent: #0b0d12;
+  --success: #22c55e;
+  --error: #ef4444;
+  --warning: #f59e0b;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Visible focus ring on ALL interactive elements: 2px accent, 2px offset */
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: rgba(201, 243, 106, 0.25);
+  }
+
+  /* Headings: semibold with slightly tight letter-spacing */
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+}
+
+/* Skeleton shimmer (used by the Skeleton component) */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--panel-secondary);
+}
+
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background-image: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.06),
+    transparent
+  );
+  animation: skeleton-shimmer 1.6s ease-in-out infinite;
+}
+
+@keyframes skeleton-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* Respect prefers-reduced-motion: disable shimmer and transitions */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
