@@ -131,8 +131,8 @@ export function AppShell() {
         </main>
         <footer className="border-t border-border px-4 py-4 sm:px-6 lg:px-8">
           <p className="text-center text-xs text-text-muted">
-            IELTS LAB — Private Edition · Stage 1 Foundation · Sign-in and
-            student data arrive in Stage 2
+            IELTS LAB — Private Edition · Stage 2 · Google sign-in with a
+            private, database-checked access list
           </p>
         </footer>
       </div>

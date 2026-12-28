@@ -1,15 +1,18 @@
 import { Suspense, lazy, useEffect } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { AppShell } from "../layouts/AppShell";
+import { ProtectedRoute } from "../auth/ProtectedRoute";
+import { AccessDeniedPage } from "../pages/AccessDenied";
 import { Spinner } from "../components/ui/Spinner";
 import { ToastProvider } from "../components/ui/Toast";
 
 /*
- * ROUTE PROTECTION IS DELIBERATELY NOT IMPLEMENTED IN STAGE 1.
- * Authentication arrives in Stage 2 (Google-only sign-in with an
- * approved-email allowlist). No private data exists at this point, so all
- * routes are open until Stage 2 adds the real auth gate. Do not add a
- * fake security guard component here.
+ * STAGE 2 ROUTING:
+ * - /login and /access-denied are the only public routes.
+ * - Everything else lives behind <ProtectedRoute>, which requires a signed-in
+ *   session that the database allowlist approves. This gate shapes the user
+ *   experience; the authoritative enforcement is Row Level Security in
+ *   PostgreSQL (see supabase/migrations/20261228120000_private_auth_security.sql).
  */
 
 const Overview = lazy(() => import("../pages/Overview"));
@@ -25,6 +28,11 @@ const Progress = lazy(() => import("../pages/Progress"));
 const Settings = lazy(() => import("../pages/Settings"));
 const Login = lazy(() => import("../pages/Login"));
 const NotFound = lazy(() => import("../pages/NotFound"));
+
+/*
+ * AccessDenied is rendered by ProtectedRoute for refused sessions, so it is
+ * part of the critical auth chunk and imported statically above.
+ */
 
 /** Resets the scroll position to the top on every navigation. */
 function ScrollToTop() {
@@ -49,7 +57,18 @@ export function AppRoutes() {
       <ScrollToTop />
       <Suspense fallback={<RouteFallback />}>
         <Routes>
-          <Route element={<AppShell />}>
+          {/* Public routes */}
+          <Route path="/login" element={<Login />} />
+          <Route path="/access-denied" element={<AccessDeniedPage />} />
+
+          {/* Private app — requires an approved signed-in session */}
+          <Route
+            element={
+              <ProtectedRoute>
+                <AppShell />
+              </ProtectedRoute>
+            }
+          >
             <Route path="/" element={<Overview />} />
             <Route path="/listening" element={<Listening />} />
             <Route path="/reading" element={<Reading />} />
@@ -63,7 +82,6 @@ export function AppRoutes() {
             <Route path="/settings" element={<Settings />} />
             <Route path="*" element={<NotFound />} />
           </Route>
-          <Route path="/login" element={<Login />} />
         </Routes>
       </Suspense>
     </ToastProvider>

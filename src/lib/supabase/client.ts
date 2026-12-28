@@ -2,12 +2,10 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { getSupabaseConfig } from "../config/env";
 
 /**
- * Supabase connection layer — Stage 1 scope ONLY:
- * client initialization from validated environment variables.
- *
- * There are deliberately NO tables, NO SQL migrations, NO auth providers,
- * NO storage buckets and NO Row Level Security policies here — those are
- * built in Stage 2 (Database & Security).
+ * Supabase connection layer.
+ * Stage 1: client initialization from validated environment variables.
+ * Stage 2: authentication-ready client options (PKCE OAuth flow, session
+ * persistence, auto-refresh, OAuth return handling).
  *
  * The only key ever used in the browser is the current-format publishable
  * key from VITE_SUPABASE_PUBLISHABLE_KEY. Never a secret key.
@@ -29,10 +27,14 @@ export function getSupabaseClient(): SupabaseClient {
   const { supabaseUrl, publishableKey } = getSupabaseConfig();
   client = createClient(supabaseUrl, publishableKey, {
     auth: {
-      // Stage 1 has no authentication wired yet; keep default session
-      // persistence so Stage 2 can enable Google sign-in without changes.
+      // Session survives page reloads (Google OAuth round-trips included).
       persistSession: true,
+      // Refresh tokens automatically before they expire.
       autoRefreshToken: true,
+      // Detect the OAuth return (?code=… / error params) on any route.
+      detectSessionInUrl: true,
+      // Authorization-code flow with PKCE: no tokens travel in the URL.
+      flowType: "pkce",
     },
   });
   return client;

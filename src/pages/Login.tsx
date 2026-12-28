@@ -1,6 +1,12 @@
-import { ArrowLeft, Info, LockKeyhole } from "lucide-react";
-import { Link } from "react-router-dom";
+import { useMemo, useState } from "react";
+import { ArrowLeft, Info, LockKeyhole, TriangleAlert } from "lucide-react";
+import { Link, Navigate, useLocation } from "react-router-dom";
 import { usePageTitle } from "../hooks/usePageTitle";
+import { useAuth } from "../auth/AuthContext";
+import {
+  describeOauthCallbackError,
+  readOauthCallbackError,
+} from "../auth/authErrors";
 import { AuthLayout } from "../layouts/AuthLayout";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
@@ -31,12 +37,62 @@ function GoogleG() {
 }
 
 /**
- * Login page shell. Google OAuth is NOT part of Stage 1: the Google
- * button is genuinely disabled and clearly says when it activates.
- * There is no fake authentication and no public registration anywhere.
+ * Login page — the only public entry point of the private platform.
+ *
+ * Google-only sign-in through Supabase Auth (no email/password, no other
+ * providers, no public registration). The database allowlist decides who
+ * gets in AFTER Google authenticates: an unapproved account is refused and
+ * the reason is shown honestly. When Supabase is not configured, the page
+ * explains what setup is required instead of offering a fake sign-in.
  */
 export default function Login() {
   usePageTitle("Sign in");
+  const { status, user, signInWithGoogle, signOut, isConfigured } = useAuth();
+  const location = useLocation();
+
+  const [submitting, setSubmitting] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [signingOutDenied, setSigningOutDenied] = useState(false);
+
+  // OAuth error parameters, if the provider redirected back with an error
+  // (for example when the auth trigger rejected an unapproved account).
+  const callbackError = useMemo(
+    () => readOauthCallbackError(location.search, location.hash),
+    [location.search, location.hash],
+  );
+
+  // Signed-in users do not need the login page; refused sessions are sent
+  // to the dedicated access-denied screen instead of ping-ponging here.
+  if (status === "authorized") {
+    const from = (location.state as { from?: string | null } | null)?.from;
+    return <Navigate to={from ?? "/"} replace />;
+  }
+
+  const handleGoogleSignIn = async () => {
+    setSubmitting(true);
+    setActionError(null);
+    const result = await signInWithGoogle();
+    if (!result.ok) {
+      setActionError(result.error);
+      setSubmitting(false);
+    }
+    // On success the browser redirects to Google; keep showing the
+    // loading state until navigation takes over.
+  };
+
+  const handleSignOutDeniedSession = async () => {
+    setSigningOutDenied(true);
+    const result = await signOut();
+    if (!result.ok) {
+      setActionError(result.error);
+      setSigningOutDenied(false);
+    }
+  };
+
+  const accessNotice = callbackError
+    ? describeOauthCallbackError(callbackError)
+    : actionError;
+  const gateBusy = status === "loading" || status === "checking-access";
 
   return (
     <AuthLayout>
@@ -56,37 +112,97 @@ export default function Login() {
 
         <div className="text-center">
           <h1 className="text-2xl font-semibold tracking-tight text-text-primary">
-            Welcome to IELTS LAB
+            Your private learning space.
           </h1>
           <p className="mt-1.5 text-sm text-text-secondary">
-            A private IELTS practice platform for invited members.
+            Sign in with your approved Google account to continue your IELTS
+            preparation.
           </p>
         </div>
 
-        <div className="space-y-2">
-          <Button
-            variant="primary"
-            size="lg"
-            fullWidth
-            disabled
-            aria-disabled="true"
-            title="Google sign-in is activated in Stage 2 of the build plan."
-            leftIcon={<GoogleG />}
+        {accessNotice ? (
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-md border border-error/30 bg-error/10 px-3 py-2.5 text-xs leading-5 text-text-primary"
           >
-            Continue with Google
-          </Button>
-          <p className="flex items-start gap-1.5 text-xs leading-5 text-text-secondary">
-            <Info
-              className="mt-0.5 h-3.5 w-3.5 shrink-0"
+            <TriangleAlert
+              className="mt-0.5 h-3.5 w-3.5 shrink-0 text-error"
               aria-hidden="true"
             />
-            <span>
-              Google sign-in is activated in Stage 2 of the build plan. The
-              button is disabled on purpose — this private app contains no
-              fake authentication.
-            </span>
-          </p>
-        </div>
+            <span>{accessNotice}</span>
+          </div>
+        ) : null}
+
+        {status === "denied" && user?.email ? (
+          <div className="flex items-start gap-2.5 rounded-md border border-border bg-panel-secondary px-3.5 py-3">
+            <LockKeyhole
+              className="mt-0.5 h-4 w-4 shrink-0 text-accent"
+              aria-hidden="true"
+            />
+            <div className="text-xs leading-5 text-text-secondary">
+              <p>
+                Your current session (
+                <span className="text-text-primary">{user.email}</span>) is not
+                approved for this private platform.
+              </p>
+              <div className="mt-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  loading={signingOutDenied}
+                  onClick={() => void handleSignOutDeniedSession()}
+                >
+                  Sign out this session
+                </Button>
+              </div>
+            </div>
+          </div>
+        ) : null}
+
+        {!isConfigured ? (
+          <div className="rounded-md border border-warning/30 bg-warning/10 px-3.5 py-3 text-xs leading-5 text-text-primary">
+            <p className="font-semibold">Authentication setup required</p>
+            <p className="mt-1 text-text-secondary">
+              The Supabase environment variables are missing, so sign-in is
+              unavailable. Add VITE_SUPABASE_URL and
+              VITE_SUPABASE_PUBLISHABLE_KEY to .env.local and restart the dev
+              server (see docs/STAGE-2-SUPABASE-SETUP.md, Step 1).
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            <Button
+              variant="primary"
+              size="lg"
+              fullWidth
+              loading={submitting}
+              disabled={gateBusy}
+              title={
+                gateBusy
+                  ? "Checking your session…"
+                  : "Continue with your approved Google account"
+              }
+              leftIcon={<GoogleG />}
+              onClick={() => void handleGoogleSignIn()}
+            >
+              Continue with Google
+            </Button>
+            <p
+              className="flex items-start gap-1.5 text-xs leading-5 text-text-secondary"
+              aria-live="polite"
+            >
+              <Info
+                className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                aria-hidden="true"
+              />
+              <span>
+                {submitting
+                  ? "Redirecting to Google — nothing is signed in until you come back and the private access list approves this account."
+                  : "You will be redirected to Google to choose your account. No password is ever entered in this app."}
+              </span>
+            </p>
+          </div>
+        )}
 
         <div className="flex items-start gap-2.5 rounded-md border border-border bg-panel-secondary px-3.5 py-3">
           <LockKeyhole
@@ -94,8 +210,9 @@ export default function Login() {
             aria-hidden="true"
           />
           <p className="text-xs leading-5 text-text-secondary">
-            This platform is private. Only accounts approved by the owner
-            can sign in. Google authentication alone does not grant access.
+            This platform is private. Only accounts approved by the owner can
+            sign in, and every session is re-checked against the private
+            access list by the database. There is no public registration.
           </p>
         </div>
       </div>
