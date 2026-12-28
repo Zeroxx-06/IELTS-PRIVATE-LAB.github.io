@@ -2,9 +2,15 @@
 -- IELTS LAB — PRIVATE EDITION
 -- Stage 2 database tests: public.user_preferences RLS + band validation
 --
--- How to run (Supabase Dashboard -> SQL Editor, one-time per project):
---   1. create extension if not exists pgtap with schema extensions;
---   2. open THIS file, copy the ENTIRE content into a new query, run it.
+-- How to run (preferred — Supabase CLI, fully local, needs Docker):
+--   1. supabase start        (local dev stack)
+--   2. supabase db reset     (applies supabase/migrations/*)
+--   3. supabase test db      (runs every file in supabase/tests/)
+--
+-- Fallback (read-only against a linked project, no schema changes):
+--   run this file with pg_prove, or paste it into the SQL Editor after a
+--   one-time `create extension if not exists pgtap with schema extensions;`
+--   — see supabase/tests/README.md.
 --
 -- SAFETY: everything runs inside ONE transaction that is rolled back at the
 -- end. Nothing is created, changed or destroyed in your real data. The only

@@ -1,23 +1,36 @@
 -- ===========================================================================
 -- IELTS LAB — PRIVATE EDITION
--- Stage 2 database tests: public.allowed_users (allowlist) RLS + triggers
+-- Stage 2 database tests: public.allowed_users (allowlist), the native
+-- Before User Created auth hook, and the constructive auth.users trigger
 --
--- How to run (Supabase Dashboard -> SQL Editor, one-time per project):
---   1. create extension if not exists pgtap with schema extensions;
---   2. open THIS file, copy the ENTIRE content into a new query, run it.
+-- How to run (preferred — Supabase CLI, fully local, needs Docker):
+--   1. supabase start        (local dev stack)
+--   2. supabase db reset     (applies supabase/migrations/*)
+--   3. supabase test db      (runs every file in supabase/tests/)
+--
+-- Fallback (read-only against a linked project, no schema changes):
+--   run this file with pg_prove, or paste it into the SQL Editor after a
+--   one-time `create extension if not exists pgtap with schema extensions;`
+--   — see supabase/tests/README.md.
 --
 -- SAFETY: everything runs inside ONE transaction that is rolled back at the
 -- end. Nothing is created, changed or destroyed in your real data. The only
 -- rows touched are fixtures with @rls-test.example addresses.
 --
--- These tests cover: email normalization, the auth.users trigger (approve /
--- reject / promote / create profile + preferences), and the total client
--- lockdown of the allowlist (anon + authenticated can do nothing).
+-- Architecture under test (corrected design):
+--   * The NATIVE Supabase "Before User Created" hook
+--     (private.hook_before_user_created) REJECTS signups for emails that are
+--     not allowlisted or are suspended. It is NOT a trigger: Supabase Auth
+--     calls it before the auth.users row exists.
+--   * trg_ielts_lab_on_auth_user_created on auth.users is purely
+--     CONSTRUCTIVE: it never rejects, never grants, never invents roles. It
+--     creates the profile + default preferences and completes invitations.
+--   * The allowlist itself is completely sealed for clients.
 -- ===========================================================================
 
 begin;
 
-select plan(18);
+select plan(31);
 
 -- pgTAP must be installed, and the session must be allowed to impersonate
 -- the anon/authenticated roles (the SQL Editor's postgres role can).
@@ -25,7 +38,7 @@ do $$
 begin
   if not exists (select 1 from pg_extension where extname = 'pgtap') then
     raise exception
-      'pgTAP is not installed. First run:  create extension if not exists pgtap with schema extensions;  then re-run this test file.';
+      'pgTAP is not installed. With the Supabase CLI run: supabase test db. In the SQL Editor run first: create extension if not exists pgtap with schema extensions;';
   end if;
   begin
     execute 'set local role authenticated';
@@ -93,6 +106,8 @@ $$;
 --   studentA a0000000-0000-0000-0000-000000000002
 --   studentB a0000000-0000-0000-0000-000000000003
 --   invitedE a0000000-0000-0000-0000-000000000006
+--   rejected a0000000-0000-0000-0000-000000000009 (never allowlisted)
+--   blocked  a0000000-0000-0000-0000-000000000008 (suspended entry)
 
 -- ---------------------------------------------------------------------------
 -- Fixtures (as postgres, bypassing RLS)
@@ -105,8 +120,9 @@ insert into public.allowed_users (email, role, status) values
   ('rls-suspended-new@rls-test.example', 'student', 'suspended');
 
 -- Creating auth.users rows fires trg_ielts_lab_on_auth_user_created: this
--- doubles as a live test of the trigger (profile + preferences creation and
--- the invited -> active promotion).
+-- doubles as a live test of the CONSTRUCTIVE trigger (profile + preferences
+-- creation and the invited -> active promotion). Rejection happens in the
+-- Before User Created hook, BEFORE any auth.users row exists.
 insert into auth.users (id, email, raw_user_meta_data) values
   ('a0000000-0000-0000-0000-000000000001', 'rls-owner@rls-test.example',
    '{"full_name":"RLS Owner","avatar_url":"https://example.com/avatar-owner.png"}'),
@@ -127,7 +143,91 @@ select is(
 );
 
 -- ---------------------------------------------------------------------------
--- 2. The auth.users trigger: allowed + invited + rejected paths
+-- 2. The native Before User Created hook — the actual sign-up gate
+--
+-- The hook receives ONE jsonb argument; the incoming user is at 'user'.
+-- Allow = '{}'::jsonb. Reject = {"error": {"message", "http_code"}}.
+-- ---------------------------------------------------------------------------
+select is(
+  (select private.hook_before_user_created(
+     $h${"user": {"email": "rls-not-approved@rls-test.example"}}$h$::jsonb
+   ) -> 'error' ->> 'message'),
+  'Sign-in rejected: this email is not approved for this private platform.',
+  'the hook REJECTS an email that is not on the allowlist'
+);
+
+select is(
+  (select private.hook_before_user_created(
+     $h${"user": {"email": "rls-not-approved@rls-test.example"}}$h$::jsonb
+   ) -> 'error' ->> 'http_code'),
+  '403',
+  'the unapproved rejection uses http_code 403'
+);
+
+select is(
+  (select private.hook_before_user_created(
+     $h${"user": {"email": "rls-suspended-new@rls-test.example"}}$h$::jsonb
+   ) -> 'error' ->> 'message'),
+  'Sign-in rejected: this account has been suspended by the owner.',
+  'the hook REJECTS a suspended allowlist entry'
+);
+
+select is(
+  (select private.hook_before_user_created(
+     $h${"user": {"email": "   "}}$h$::jsonb
+   ) -> 'error' ->> 'http_code'),
+  '403',
+  'the hook REJECTS a blank email (fail closed)'
+);
+
+select is(
+  (select private.hook_before_user_created(
+     $h${"no_user_here": true}$h$::jsonb
+   ) -> 'error' ->> 'http_code'),
+  '403',
+  'the hook REJECTS a malformed event (fail closed)'
+);
+
+select is(
+  (select private.hook_before_user_created(
+     $h${"user": {"email": "  RLS-STUDENT-A@RLS-TEST.EXAMPLE  "}}$h$::jsonb
+   )::text),
+  '{}',
+  'the hook ALLOWS an active allowlisted email (case/whitespace normalized)'
+);
+
+select ok(
+  (select private.hook_before_user_created(
+     $h${"user": {"email": "rls-invited@rls-test.example"}}$h$::jsonb
+  ) -> 'error') is null,
+  'the hook ALLOWS an invited email (first sign-in completes the invitation later)'
+);
+
+select is(
+  pg_temp.probe_scalar('authenticated',
+    'a0000000-0000-0000-0000-000000000002',
+    'rls-student-a@rls-test.example',
+    'select private.hook_before_user_created($h${"user": {"email": "x@y.example"}}$h$::jsonb)::text'),
+  '!42501',
+  'the auth hook is NOT callable by authenticated clients (EXECUTE revoked)'
+);
+
+select is(
+  pg_temp.probe_scalar('anon', null, null,
+    'select private.hook_before_user_created($h${"user": {"email": "x@y.example"}}$h$::jsonb)::text'),
+  '!42501',
+  'the auth hook is NOT callable by anon clients'
+);
+
+select is(
+  pg_temp.probe_scalar('supabase_auth_admin', null, null,
+    'select private.hook_before_user_created($h${"user": {"email": "rls-student-a@rls-test.example"}}$h$::jsonb)::text'),
+  '{}',
+  'supabase_auth_admin (the auth server role) can execute the hook'
+);
+
+-- ---------------------------------------------------------------------------
+-- 3. The constructive auth.users trigger: no rejection, only creation
 -- ---------------------------------------------------------------------------
 select is(
   (select email from public.profiles where id = 'a0000000-0000-0000-0000-000000000001'),
@@ -165,28 +265,54 @@ select is(
   'accepted_at is stamped when the invitation is completed'
 );
 
-select throws_ok(
+-- The trigger itself NEVER rejects: at the raw database level an unapproved
+-- email CAN be inserted into auth.users (only possible when the hook is not
+-- configured or for owner-created accounts). No rejection trigger exists —
+-- and crucially NO member rows are created for such an account.
+select lives_ok(
   'insert into auth.users (id, email) values (''a0000000-0000-0000-0000-000000000009'', ''rls-not-approved@rls-test.example'')',
-  'P0001',
-  '.*not approved.*',
-  'an unapproved email is rejected at account creation'
-);
-
-select throws_ok(
-  'insert into auth.users (id, email) values (''a0000000-0000-0000-0000-000000000008'', ''rls-suspended-new@rls-test.example'')',
-  'P0001',
-  '.*suspended.*',
-  'a suspended email is rejected at account creation'
+  'an unapproved email is NOT rejected by any trigger (the hook is the gate, before this insert)'
 );
 
 select is(
   (select count(*) from public.profiles where email like '%not-approved%')::text,
   '0',
-  'no profile exists for the rejected unapproved email'
+  'no profile exists for the unapproved email'
+);
+
+select is(
+  (select count(*) from public.user_preferences pu
+     join auth.users au on au.id = pu.user_id
+    where au.email = 'rls-not-approved@rls-test.example')::text,
+  '0',
+  'no preferences exist for the unapproved email'
+);
+
+select lives_ok(
+  'insert into auth.users (id, email) values (''a0000000-0000-0000-0000-000000000008'', ''rls-suspended-new@rls-test.example'')',
+  'a suspended email is NOT rejected by any trigger (the hook is the gate)'
+);
+
+select is(
+  (select count(*) from public.profiles where email like '%suspended-new%')::text,
+  '0',
+  'no profile exists for the suspended email'
+);
+
+select lives_ok(
+  'select private.ensure_member_rows(''a0000000-0000-0000-0000-000000000001'', ''rls-owner@rls-test.example'', null, null)',  'member rows can be re-created safely (ON CONFLICT DO NOTHING)'
+);
+
+select is(
+  (select count(*) from public.profiles where id = 'a0000000-0000-0000-0000-000000000001')::text
+  || '/' ||
+  (select count(*) from public.user_preferences where user_id = 'a0000000-0000-0000-0000-000000000001')::text,
+  '1/1',
+  'a repeated ensure_member_rows call duplicates nothing (idempotent member creation)'
 );
 
 -- ---------------------------------------------------------------------------
--- 3. The allowlist is completely sealed for clients
+-- 4. The allowlist is completely sealed for clients
 -- ---------------------------------------------------------------------------
 select is(
   pg_temp.probe_scalar('anon', null, null,
@@ -236,7 +362,7 @@ select is(
 );
 
 -- ---------------------------------------------------------------------------
--- 4. private.is_active_approved() honours status and matches emails
+-- 5. private.is_active_approved() honours status and matches emails
 --    case-insensitively (identity always comes from the JWT)
 -- ---------------------------------------------------------------------------
 select is(

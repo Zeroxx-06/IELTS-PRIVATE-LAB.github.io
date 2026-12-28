@@ -2,9 +2,15 @@
 -- IELTS LAB — PRIVATE EDITION
 -- Stage 2 database tests: public.profiles RLS + access check function
 --
--- How to run (Supabase Dashboard -> SQL Editor, one-time per project):
---   1. create extension if not exists pgtap with schema extensions;
---   2. open THIS file, copy the ENTIRE content into a new query, run it.
+-- How to run (preferred — Supabase CLI, fully local, needs Docker):
+--   1. supabase start        (local dev stack)
+--   2. supabase db reset     (applies supabase/migrations/*)
+--   3. supabase test db      (runs every file in supabase/tests/)
+--
+-- Fallback (read-only against a linked project, no schema changes):
+--   run this file with pg_prove, or paste it into the SQL Editor after a
+--   one-time `create extension if not exists pgtap with schema extensions;`
+--   — see supabase/tests/README.md.
 --
 -- SAFETY: everything runs inside ONE transaction that is rolled back at the
 -- end. Nothing is created, changed or destroyed in your real data. The only
@@ -12,13 +18,14 @@
 --
 -- These tests cover: own-row-only reads, no cross-student reads, no client
 -- inserts/deletes, column-level protection of email/id, suspended and
--- "existing but unapproved" accounts receiving NO private data, and the
--- app-facing get_my_access() answers.
+-- "existing but unapproved" accounts receiving NO private data, the
+-- app-facing get_my_access() answers, and the idempotent profile
+-- self-heal for accounts that were allowlisted only AFTER they existed.
 -- ===========================================================================
 
 begin;
 
-select plan(19);
+select plan(24);
 
 -- pgTAP + impersonation pre-check (same as in allowed_users_rls.test.sql)
 do $$
@@ -307,6 +314,54 @@ select is(
     'select status from public.get_my_access()'),
   'suspended',
   'get_my_access surfaces the suspended status so the app can deny access'
+);
+
+-- ---------------------------------------------------------------------------
+-- 5. Profile self-heal for accounts allowlisted only AFTER they existed
+--    (e.g. the owner's account created before the migration was applied)
+-- ---------------------------------------------------------------------------
+-- Account created BEFORE any allowlist entry existed: the constructive
+-- trigger correctly created nothing for it.
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('a0000000-0000-0000-0000-000000000007', 'rls-selfheal@rls-test.example',
+   '{"full_name":"Self Heal"}');
+
+select is(
+  (select count(*) from public.profiles where id = 'a0000000-0000-0000-0000-000000000007')::text,
+  '0',
+  'a pre-existing account that is not yet allowlisted has NO profile row'
+);
+
+-- The owner later approves the email as 'invited' (a pure DATA change).
+insert into public.allowed_users (email, role, status) values
+  ('rls-selfheal@rls-test.example', 'student', 'invited');
+
+select is(
+  pg_temp.probe_scalar(
+    'authenticated',
+    'a0000000-0000-0000-0000-000000000007',
+    'rls-selfheal@rls-test.example',
+    'select approved::text || ''/'' || role || ''/'' || status from public.get_my_access()'),
+  'true/student/active',
+  'get_my_access approves the newly allowlisted pre-existing account and promotes it'
+);
+
+select is(
+  (select count(*) from public.profiles where id = 'a0000000-0000-0000-0000-000000000007')::text,
+  '1',
+  'get_my_access self-healed the missing profile row (idempotent, no roles invented)'
+);
+
+select is(
+  (select full_name from public.profiles where id = 'a0000000-0000-0000-0000-000000000007'),
+  'Self Heal',
+  'the self-healed profile copied full_name from the auth metadata'
+);
+
+select is(
+  (select status from public.allowed_users where email = 'rls-selfheal@rls-test.example'),
+  'active',
+  'the pending invitation was completed by the promotion'
 );
 
 select * from finish();
