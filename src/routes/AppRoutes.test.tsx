@@ -123,7 +123,7 @@ describe("routing smoke tests", () => {
 
   it("an unknown route renders the NotFoundPage", async () => {
     renderAt("/definitely-not-a-page");
-    expect(await screen.findByText(/nothing here (404)/i)).toBeInTheDocument();
+    expect(await screen.findByText(/nothing here \(404\)/i)).toBeInTheDocument();
   });
 
   it("/listening renders the UnderConstructionPage mentioning Stage 5", async () => {
