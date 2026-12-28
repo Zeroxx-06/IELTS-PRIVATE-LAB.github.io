@@ -41,7 +41,9 @@ export type DenialReason =
   /** Anything else — treat as denied (fail closed). */
   | "unknown";
 
-/** Row of public.profiles. Created only by the auth.users trigger. */
+/** Row of public.profiles. Created by the constructive auth.users trigger;
+ * for accounts that predate it, get_my_access() self-heals the row
+ * idempotently. Clients have no INSERT privilege. */
 export interface Profile {
   id: string;
   email: string;

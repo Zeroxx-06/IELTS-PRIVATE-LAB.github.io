@@ -10,9 +10,9 @@ import { AccessDeniedPage } from "../pages/AccessDenied";
  * Route protection for the private app.
  *
  * IMPORTANT: this is the USER EXPERIENCE layer of authorization only.
- * The authoritative enforcement lives in PostgreSQL (RLS policies + the
- * auth.users trigger). No private data can ever reach this component that
- * the database has not already cleared.
+ * The authoritative enforcement lives in PostgreSQL (RLS policies plus the
+ * native Before User Created auth hook that gates sign-up). No private data
+ * can ever reach this component that the database has not already cleared.
  *
  * States:
  *   loading / checking-access -> neutral gate screen, never protected content

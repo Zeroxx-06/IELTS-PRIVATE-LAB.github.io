@@ -11,6 +11,12 @@
  * Maps a low-level Supabase/PostgREST error message to a user-facing
  * explanation. Unknown messages pass through trimmed (they contain no
  * credentials), so nothing is silently hidden.
+ *
+ * Note on sign-up rejection: with the native "Before User Created" auth
+ * hook, an unapproved email is refused BEFORE an account exists; the OAuth
+ * callback then carries an error whose description contains the hook's
+ * message ("... not approved ..."). This legacy branch stays as a safety
+ * net for database-side signup failures.
  */
 export function describeAuthError(rawMessage: string): string {
   const message = rawMessage.toLowerCase();
@@ -37,7 +43,7 @@ export function describeAuthError(rawMessage: string): string {
     return (
       "Google sign-in is not enabled on the Supabase project yet. The owner " +
       "must enable the Google provider in Supabase Authentication settings " +
-      "(see docs/STAGE-2-SUPABASE-SETUP.md, Step 4)."
+      "(see docs/STAGE-2-SUPABASE-SETUP.md, Step 5)."
     );
   }
   if (
@@ -93,8 +99,9 @@ export function readOauthCallbackError(
 
 /**
  * Turns an OAuth callback error into a user-facing explanation.
- * The most important case: Supabase reports "Database error saving new user"
- * when the auth.users trigger rejected an unapproved email at sign-up.
+ * The most important case: the Before User Created auth hook refuses an
+ * unapproved email at sign-up, so Supabase redirects back with an error
+ * whose description contains the hook's rejection message.
  */
 export function describeOauthCallbackError(
   callbackError: OauthCallbackError,
@@ -106,6 +113,12 @@ export function describeOauthCallbackError(
     return (
       "Google sign-in was cancelled, so nothing was signed in. You can try " +
       "again, or use a different Google account."
+    );
+  }
+  if (description.includes("suspended")) {
+    return (
+      "Sign-in was rejected: this account is currently suspended by the " +
+      "owner of this private platform."
     );
   }
   if (
