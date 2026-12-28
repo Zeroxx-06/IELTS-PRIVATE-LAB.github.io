@@ -1,0 +1,1312 @@
+# MASTER DEVELOPMENT PROMPT
+# IELTS LAB — PRIVATE EDITION
+## A Complete Private IELTS Academic & General Training Practice Platform
+
+You are a senior full-stack developer, software architect, security engineer, database engineer, UI/UX designer, and IELTS learning-platform specialist.
+
+Your task is to design and build a complete private IELTS practice platform called:
+
+**IELTS LAB — PRIVATE EDITION**
+
+The platform must deliver a comprehensive IELTS practice and examination experience similar to a professional IELTS preparation platform, but it must be completely free for its approved users.
+
+This is a private platform for the owner and personally invited friends. It is NOT a commercial website, public IELTS marketplace, or subscription-based product.
+
+Do not build a demonstration-only website. Build a real, functional, persistent application.
+
+---
+
+# 1. CORE REQUIREMENTS — NON-NEGOTIABLE
+
+The application must follow these rules:
+
+1. No subscription system.
+2. No payment gateway.
+3. No pricing page.
+4. No premium or locked plans.
+5. No advertisements.
+6. No paid feature restrictions.
+7. No public student registration.
+8. No email/password authentication.
+9. No GitHub authentication.
+10. No username/password login.
+11. No social login other than Google.
+12. No public access to student dashboards or examination materials.
+13. No exposing private API keys.
+14. No storing important student records only in browser local storage.
+15. No fake functionality or buttons that do nothing.
+16. No mandatory paid AI API.
+17. No automatic upgrades to paid hosting, database, or API plans.
+
+The owner must control who can access the application.
+
+Approved friends should only need to click:
+
+**Continue with Google**
+
+After Google authentication, the system must check whether their Google email address has been approved by the owner.
+
+If an email is not approved, the application must deny access to all private application features and show an appropriate access-denied message.
+
+Google authentication alone does not grant permission to use the application.
+
+---
+
+# 2. TECHNOLOGY STACK
+
+Use a beginner-friendly, maintainable, secure architecture.
+
+Recommended stack:
+
+Frontend:
+- React
+- Vite
+- TypeScript
+- Tailwind CSS
+- Lucide icons
+- Reusable React components
+
+Backend and database:
+- Supabase Authentication
+- Supabase PostgreSQL
+- Supabase Storage
+- Supabase Row Level Security
+- Supabase Edge Functions only when server-side functionality is necessary
+
+Development tools:
+- Node.js
+- npm
+- Git
+- GitHub
+
+Hosting:
+- Target Cloudflare Pages free hosting where compatible.
+- A private GitHub repository for the source code.
+- Supabase free-tier services for authentication, database, and storage.
+
+If the existing repository already contains a suitable architecture, inspect it first and preserve working functionality rather than unnecessarily rebuilding everything.
+
+Do not introduce unnecessary paid services or complicated infrastructure.
+
+---
+
+# 3. PRIVATE GOOGLE AUTHENTICATION
+
+Implement Google-only authentication using Supabase Auth.
+
+Login page:
+- Premium IELTS LAB branding.
+- Continue with Google button.
+- No email/password form.
+- No registration form.
+- No GitHub button.
+- No alternative login providers.
+- Clear private-access message.
+- Responsive design.
+
+Authentication process:
+
+1. User opens the application.
+2. User selects Continue with Google.
+3. Google authenticates the account.
+4. Supabase establishes the session.
+5. Application retrieves the verified Google email.
+6. Application checks the approved-email list.
+7. Approved users enter their dashboard.
+8. Unapproved users receive an access-denied page.
+9. Unapproved users must not access protected application data.
+
+Account roles:
+
+- OWNER
+- ADMIN
+- STUDENT
+
+The owner has complete application-management permissions.
+
+Admins can manage the permissions explicitly assigned to them.
+
+Students can access the learning platform but cannot manage other accounts or change their own permissions.
+
+The owner must be able to:
+
+- Invite a friend by Google email address.
+- Remove an invitation.
+- Approve a previously denied email.
+- Disable access for a user.
+- Reactivate an approved user.
+- Assign or remove an admin role.
+- View approved-user accounts.
+- See the date an account was created.
+- See the user's last activity where available.
+- Sign out their own account.
+
+Do not allow students to assign themselves administrator or owner permissions.
+
+Do not trust frontend role values. Verify all permissions on the backend/database.
+
+Important: Google OAuth can create an authentication identity even when an email is not approved. Such an identity must never receive permission to access the application or its private data.
+
+---
+
+# 4. SECURITY AND ENVIRONMENT FILES
+
+Security is one of the highest priorities.
+
+Implement a proper environment-variable system.
+
+Create:
+
+- .env.local
+- .env.example
+- .gitignore
+- supabase/migrations/
+- supabase/functions/ where required
+- secure documentation explaining secret management
+
+Example frontend environment variables:
+
+VITE_SUPABASE_URL=
+VITE_SUPABASE_ANON_KEY=
+
+The .env.example file must contain placeholders only.
+
+The .env.local file must never be committed to GitHub.
+
+Add appropriate rules to .gitignore while keeping .env.example available.
+
+IMPORTANT SECURITY RULES:
+
+- All VITE_ variables are exposed to the browser.
+- The Supabase publishable/anonymous key is not a private secret. Its use must be protected by correctly implemented database policies.
+- Never expose SUPABASE_SERVICE_ROLE_KEY in frontend code.
+- Never put a Gemini API key in frontend code.
+- Never place Google's OAuth client secret in frontend code.
+- Never commit passwords, private credentials, or API keys.
+- Google OAuth client credentials must be configured through the appropriate Google and Supabase authentication settings.
+- Server-side secrets must remain in the appropriate secure server environment.
+- Never print secret values in logs or error messages.
+
+Do not store Google passwords.
+
+Do not build your own password storage system.
+
+Use Supabase's authentication session management.
+
+## Supabase Row Level Security
+
+Enable Row Level Security on every table containing private information.
+
+Implement policies that guarantee:
+
+- Students can read and update only their own private records.
+- Students cannot read another student's exam history.
+- Students cannot read another student's writing submissions.
+- Students cannot download another student's speaking recordings.
+- Students cannot change account roles.
+- Students cannot modify the approved-user list.
+- Only authorized administrators can manage examination content.
+- Only the owner can assign or remove owner/admin privileges.
+- Shared examination materials are readable only by approved authenticated users.
+- Unapproved accounts cannot retrieve private information.
+- Storage buckets are private by default.
+
+Do not use permissive policies such as unrestricted SELECT, UPDATE, or DELETE access.
+
+Do not assume that hiding a page or button provides security.
+
+All authorization must also be enforced by Supabase policies or secure backend operations.
+
+## Additional security
+
+Implement:
+
+- Protected routes.
+- Session expiration handling.
+- Secure sign-out.
+- Input validation.
+- Upload validation.
+- File-size restrictions.
+- Safe rendering of user-generated content.
+- XSS prevention.
+- Error handling without exposing private information.
+- Secure storage access.
+- Basic security headers where supported.
+- Account access auditing.
+- Protection against unauthorized record modification.
+
+Create an explanation of the security architecture in SECURITY.md.
+
+---
+
+# 5. DATABASE ARCHITECTURE
+
+Supabase PostgreSQL must be the main source of truth.
+
+All important examination and student records must persist in the cloud.
+
+Do not rely on localStorage as the main database.
+
+Design and implement proper SQL migrations.
+
+Create appropriate tables for:
+
+1. profiles
+2. allowed_emails
+3. invitations
+4. user_roles
+5. tests
+6. test_sections
+7. passages
+8. questions
+9. question_options
+10. protected_answer_keys
+11. attempts
+12. attempt_answers
+13. section_results
+14. writing_submissions
+15. writing_feedback
+16. speaking_recordings
+17. speaking_feedback
+18. vocabulary_items
+19. study_goals
+20. study_sessions
+21. bookmarked_questions
+22. user_settings
+23. notifications
+24. admin_audit_logs
+
+Use UUID identifiers, foreign keys, appropriate indexes, timestamps, constraints, and suitable data types.
+
+Use JSONB only where flexible question structures genuinely require it.
+
+Add created_at and updated_at timestamps where appropriate.
+
+## Examination answer security
+
+Do not send correct answers to the browser before an examination is submitted.
+
+Separate protected answer keys from student-readable question content.
+
+Implement secure scoring through an appropriate protected database function or backend operation.
+
+Students must not be able to change their scores by editing frontend requests.
+
+Validate that users can submit or retrieve only their own attempts.
+
+## Data ownership
+
+Every student-specific record must be associated with the authenticated user's ID.
+
+Students must have separate private learning histories.
+
+The shared question bank can be accessed by all approved students.
+
+Students must not see another student's personal performance or recordings.
+
+The owner can manage shared content and users.
+
+Do not automatically delete student records when their access is disabled. Preserve existing records unless the owner explicitly requests deletion.
+
+---
+
+# 6. COMPLETE STUDENT DASHBOARD
+
+Build a premium student dashboard.
+
+Include:
+
+- Welcome section.
+- Profile picture from Google.
+- Student name.
+- IELTS target band.
+- Current estimated performance.
+- Total tests completed.
+- Total practice time.
+- Listening performance.
+- Reading performance.
+- Writing performance.
+- Speaking performance.
+- Recent examination history.
+- Recent practice activities.
+- Study goals.
+- Daily progress.
+- Weekly progress.
+- Overall improvement.
+- Recommended next practice.
+- Vocabulary progress.
+- Continue unfinished examination.
+
+Create attractive charts and meaningful statistics.
+
+The dashboard must retrieve real user records from Supabase.
+
+Do not display fake hardcoded statistics after the user has started using the application.
+
+For a new account, show a properly designed empty state with instructions.
+
+---
+
+# 7. IELTS EXAMINATION SYSTEM
+
+Support:
+
+- IELTS Academic
+- IELTS General Training
+
+Provide three examination modes:
+
+1. Full Mock Examination
+2. Section Practice
+3. Individual Question Practice
+
+Each mode must work independently.
+
+Include configurable timers, examination instructions, navigation controls, automatic saving, submission confirmation, and results.
+
+Create a consistent examination interface.
+
+The examination interface must include:
+
+- Countdown timer.
+- Question navigation panel.
+- Previous and Next controls.
+- Mark for Review.
+- Answer status indicators.
+- Save status.
+- Section navigation.
+- Submit Examination button.
+- Confirmation before final submission.
+- Automatic submission when time expires.
+- Resume support when appropriate.
+
+Answers must be saved automatically as the student works.
+
+Do not lose answers when the browser refreshes or the internet temporarily disconnects.
+
+Use a local draft cache where helpful, but synchronize important records with Supabase.
+
+Clearly distinguish saved, saving, and unsynchronized states.
+
+---
+
+# 8. LISTENING MODULE
+
+Create a complete IELTS Listening practice system.
+
+Support four sections and configurable question counts and durations.
+
+Include these question types:
+
+- Multiple Choice
+- Multiple Selection
+- Form Completion
+- Note Completion
+- Table Completion
+- Summary Completion
+- Sentence Completion
+- Short Answer
+- Matching
+- Map Labelling
+- Plan Labelling
+- Diagram Labelling
+
+Features:
+
+- Integrated audio player.
+- Audio progress bar.
+- Play/pause.
+- Volume control.
+- Playback speed settings where permitted.
+- Question navigation.
+- Automatic answer saving.
+- Examination mode.
+- Practice mode.
+- Review mode.
+- Correct answer display after submission.
+- Explanation display.
+- Question-level feedback.
+
+Allow administrators to upload audio files through private Supabase Storage.
+
+Support audio associated with an individual test or section.
+
+Implement configurable playback rules for practice and examination modes.
+
+Do not use copyrighted IELTS recordings without permission.
+
+Provide tools for adding original or properly licensed listening material.
+
+---
+
+# 9. READING MODULE
+
+Support IELTS Academic and General Training reading.
+
+Implement:
+
+- Three-passage examination structure.
+- Passage navigation.
+- Split-screen reading and questions.
+- Passage scrolling.
+- Text highlighting.
+- Question bookmarking.
+- Countdown timer.
+- Word selection.
+- Automatic saving.
+- Question review.
+
+Question types:
+
+- Multiple Choice.
+- True / False / Not Given.
+- Yes / No / Not Given.
+- Matching Headings.
+- Matching Information.
+- Matching Features.
+- Matching Sentence Endings.
+- Sentence Completion.
+- Summary Completion.
+- Note Completion.
+- Table Completion.
+- Flow-chart Completion.
+- Diagram Labelling.
+- Short Answer Questions.
+
+Support answer validation, configurable word limits, answer review, and explanations.
+
+Allow administrators to create passages and link questions to the correct passage.
+
+Make the question navigation panel work properly.
+
+Do not reveal correct answers during an active examination.
+
+---
+
+# 10. WRITING MODULE
+
+Build a complete IELTS Writing practice environment.
+
+Support Academic and General Training.
+
+## Academic Writing Task 1
+
+Support:
+
+- Bar Charts.
+- Line Graphs.
+- Pie Charts.
+- Tables.
+- Maps.
+- Process Diagrams.
+- Mixed Charts.
+
+Include image and diagram uploads for examination creators.
+
+## General Training Writing Task 1
+
+Support letter writing:
+
+- Formal.
+- Semi-formal.
+- Informal.
+
+## Writing Task 2
+
+Support different essay types:
+
+- Opinion Essays.
+- Discussion Essays.
+- Advantages and Disadvantages.
+- Problem and Solution.
+- Two-Part Questions.
+- Positive and Negative Development.
+
+## Writing editor
+
+Provide:
+
+- Large writing workspace.
+- Word counter.
+- Character counter.
+- Paragraph counter.
+- Timer.
+- Automatic saving.
+- Draft history.
+- Clear formatting.
+- Copy and paste support.
+- Submit button.
+- Personal notes.
+- Sample answers.
+- Model answer comparisons.
+- Submission history.
+
+## IELTS Writing assessment
+
+Create assessment categories:
+
+- Task Achievement or Task Response.
+- Coherence and Cohesion.
+- Lexical Resource.
+- Grammatical Range and Accuracy.
+
+Show separate criterion feedback.
+
+Allow an administrator, teacher, or the student to enter an assessment manually.
+
+Automated feedback must never be presented as an official IELTS result.
+
+---
+
+# 11. SPEAKING MODULE
+
+Create an interactive IELTS Speaking practice environment.
+
+Support all three speaking parts.
+
+## Part 1
+
+- Introduction.
+- General questions.
+- Topic-based questions.
+- Question progression.
+- Answer recording.
+
+## Part 2
+
+- Cue card.
+- Preparation timer.
+- Speaking timer.
+- Notes area.
+- Audio recording.
+- Playback.
+- Retake.
+
+## Part 3
+
+- Discussion questions.
+- Follow-up questions.
+- Extended speaking practice.
+- Recording.
+
+## Recording features
+
+Use the browser MediaRecorder API where supported.
+
+Include:
+
+- Microphone permission handling.
+- Start recording.
+- Pause recording where technically supported.
+- Stop recording.
+- Playback recording.
+- Retake recording.
+- Save recording.
+- Delete recording.
+- Upload to private Supabase Storage.
+- Recording duration.
+- Recording history.
+
+Store recording metadata in PostgreSQL.
+
+Recordings must be stored in a private storage bucket.
+
+Only the recording owner and explicitly authorized administrators can access them.
+
+Support optional transcription when a suitable free or user-configured service is available.
+
+If transcription is unavailable, the student must still be able to type or edit their own transcript.
+
+## Speaking assessment
+
+Assessment categories:
+
+- Fluency and Coherence.
+- Lexical Resource.
+- Grammatical Range and Accuracy.
+- Pronunciation.
+
+Provide structured feedback and a non-official estimated assessment when supported.
+
+Do not claim that a browser recording alone can provide an accurate official IELTS band.
+
+---
+
+# 12. RESULTS AND PERFORMANCE ANALYTICS
+
+Create a complete examination results system.
+
+After submission, display:
+
+- Total correct answers.
+- Total incorrect answers.
+- Unanswered questions.
+- Section score.
+- Raw score.
+- Estimated band score where applicable.
+- Time taken.
+- Question-by-question review.
+- Correct answers.
+- Explanation.
+- Previous attempts.
+- Performance trends.
+
+For Listening and Reading, support configurable raw-score-to-band conversion tables.
+
+Make the conversion table editable by the owner.
+
+Do not claim an unofficial conversion is an official IELTS result.
+
+For Writing and Speaking, show criterion-level feedback.
+
+Keep every examination attempt in the user's private history.
+
+Allow students to compare their own attempts over time.
+
+---
+
+# 13. VOCABULARY AND LEARNING TOOLS
+
+Create additional learning tools.
+
+Vocabulary notebook:
+
+- Add a word.
+- Meaning.
+- Example sentence.
+- Synonyms.
+- Antonyms.
+- Personal notes.
+- Category.
+- Difficulty.
+- Date added.
+- Learned/unlearned status.
+
+Other learning tools:
+
+- Flashcards.
+- Vocabulary revision.
+- Bookmark questions.
+- Personal mistakes notebook.
+- Essay improvement notes.
+- Speaking topic notebook.
+- Personal study goals.
+- Daily study tracker.
+- Weekly study calendar.
+
+Allow users to manage their own entries.
+
+All personal learning records must synchronize with Supabase.
+
+---
+
+# 14. ADMIN DASHBOARD — OWNER CONTROL
+
+Create a protected admin dashboard.
+
+Only authorized administrators can access assigned management functions.
+
+The owner must have full control.
+
+Admin modules:
+
+## User Management
+
+- View approved users.
+- Invite users through Google email addresses.
+- Revoke access.
+- Restore access.
+- Assign student/admin roles.
+- View account creation date.
+- Review last activity where available.
+
+## Test Management
+
+- Create examination.
+- Edit examination.
+- Duplicate examination.
+- Delete examination.
+- Publish examination.
+- Unpublish examination.
+- Save examination as draft.
+- Set Academic or General Training.
+- Set examination duration.
+- Set question count.
+- Add or remove sections.
+- Upload listening audio.
+- Upload diagrams.
+- Create passages.
+- Add questions.
+- Configure correct answers.
+- Add explanations.
+- Preview examination before publishing.
+
+## Question Management
+
+- Question bank.
+- Search questions.
+- Filter by skill.
+- Filter by topic.
+- Filter by difficulty.
+- Edit questions.
+- Duplicate questions.
+- Delete questions.
+- Import supported question files.
+- Export question data.
+
+## Reports
+
+- Total approved users.
+- Examinations created.
+- Total completed attempts.
+- Available tests.
+- User activity summaries.
+
+Any access to individual student data must be controlled and clearly defined. Administrators must not automatically receive unrestricted access to private speaking recordings.
+
+## Audit Logs
+
+Record sensitive administrative actions:
+
+- Inviting a user.
+- Removing access.
+- Changing roles.
+- Creating examinations.
+- Editing published content.
+- Deleting content.
+- Exporting records.
+
+Do not log secrets, OAuth tokens, passwords, or API keys.
+
+---
+
+# 15. OPTIONAL AI FEATURES — NEVER REQUIRE PAYMENT
+
+The platform must remain fully usable without AI.
+
+AI evaluation is an optional enhancement, not a required component.
+
+Possible AI functionality:
+
+- Writing feedback.
+- Essay structure analysis.
+- Grammar suggestions.
+- Vocabulary improvement suggestions.
+- Speaking transcript analysis.
+- Speaking response feedback.
+- IELTS-style estimated feedback.
+- Personalized practice recommendations.
+
+Use Gemini as the optional AI provider if a suitable free quota is available and configured by the owner.
+
+Never expose the Gemini API key in frontend code.
+
+Use a protected server-side function for AI requests.
+
+Important rules:
+
+1. AI must be disabled by default until configured.
+2. Do not require users to supply API keys.
+3. Never silently switch to a paid model.
+4. Check available provider limits and handle quota errors.
+5. Display a clear message when AI is unavailable.
+6. Preserve access to manual scoring and feedback.
+7. Clearly mark automated evaluations as estimates.
+8. Do not send student recordings or essays to an external provider without clearly explaining the feature and obtaining appropriate consent.
+
+Do not implement fake AI feedback.
+
+When AI is not configured, the platform must continue functioning normally.
+
+---
+
+# 16. STUDENT HISTORY AND RECORD STORAGE
+
+All important records must be stored persistently.
+
+Store:
+
+- User profiles.
+- Examination history.
+- Examination answers.
+- Raw scores.
+- Estimated bands.
+- Writing drafts.
+- Writing submissions.
+- Writing feedback.
+- Speaking recording metadata.
+- Speaking audio files.
+- Speaking feedback.
+- Vocabulary.
+- Bookmarks.
+- Study goals.
+- Study sessions.
+- User settings.
+- Examination progress.
+
+Support automatic saving.
+
+Support resuming unfinished examinations where appropriate.
+
+Do not erase completed attempts when a student starts another test.
+
+Implement clear deletion controls for personal records and recordings.
+
+Create a data export feature:
+
+- Export personal examination history.
+- Export personal vocabulary.
+- Export writing submissions.
+- Export available feedback.
+- Download personal speaking recordings.
+
+Provide an owner-controlled export and backup procedure.
+
+Do not assume free-tier hosting provides unlimited backups or unlimited file storage.
+
+---
+
+# 17. USER INTERFACE AND DESIGN
+
+Build a professional IELTS LAB design.
+
+Design direction:
+
+- Premium educational platform.
+- Modern editorial interface.
+- Clean typography.
+- Minimal visual clutter.
+- Smooth interactions.
+- Carefully designed dashboard.
+- Professional examination layouts.
+- Clear progress visualization.
+
+Suggested palette:
+
+- Background: #08090C
+- Surface: #111318
+- Primary: #FFFFFF
+- Secondary: #A1A1AA
+- Accent: #D4AF37
+- Success: #22C55E
+- Error: #EF4444
+
+Use a consistent design system.
+
+Include:
+
+- Responsive sidebar.
+- Top navigation.
+- Student profile menu.
+- Dashboard cards.
+- Examination cards.
+- Progress charts.
+- Loading skeletons.
+- Empty states.
+- Error states.
+- Confirmation dialogs.
+- Toast notifications.
+- Accessible controls.
+
+Support desktop, tablet, and mobile.
+
+Provide a light/dark theme option if it can be implemented cleanly.
+
+Do not make the examination interface visually distracting.
+
+Prioritize usability and reading comfort during long examinations.
+
+---
+
+# 18. SETTINGS AND PRIVACY
+
+Create a settings page.
+
+Student settings:
+
+- Display name.
+- Profile image.
+- Target IELTS band.
+- Exam type preference.
+- Theme.
+- Time zone.
+- Account information.
+- Privacy information.
+- Export personal data.
+- Delete personal data where permitted.
+- Sign out.
+
+Use Asia/Kathmandu as the initial time-zone setting, but allow the student to change it.
+
+Never allow students to edit their verified Google email from the application.
+
+Provide clear information about:
+
+- What data is stored.
+- Why data is stored.
+- Who can access it.
+- How recordings are handled.
+- How data can be exported or deleted.
+
+---
+
+# 19. CONTENT AND COPYRIGHT
+
+Do not copy or scrape copyrighted commercial IELTS materials.
+
+Do not claim that practice questions are official IELTS questions unless their origin and usage rights have been established.
+
+Provide:
+
+- Original demonstration questions.
+- Owner-created examination content.
+- Properly licensed content.
+- A question-authoring interface.
+
+Clearly label sample content.
+
+Allow the owner to replace demonstration content with their own tests.
+
+---
+
+# 20. PERFORMANCE, RELIABILITY AND QUALITY
+
+The application must:
+
+- Load efficiently.
+- Use reusable components.
+- Avoid unnecessary API requests.
+- Use pagination for large histories.
+- Handle failed database connections.
+- Handle interrupted uploads.
+- Handle expired sessions.
+- Handle microphone permissions.
+- Handle audio playback errors.
+- Prevent duplicate submissions.
+- Prevent accidental deletion.
+- Preserve unsaved drafts.
+- Display clear loading and error states.
+
+Do not leave unfinished placeholders disguised as completed features.
+
+Every visible button must perform a real action.
+
+Every form must validate its inputs.
+
+Every database operation must handle errors.
+
+---
+
+# 21. TESTING AND SECURITY VERIFICATION
+
+Implement functional and security tests.
+
+At minimum, verify:
+
+1. Owner can sign in with Google.
+2. An approved friend can sign in with Google.
+3. An unapproved email cannot access the platform.
+4. Email/password login does not exist.
+5. GitHub login does not exist.
+6. Student routes require authentication.
+7. Student A cannot access Student B's records.
+8. Student A cannot access Student B's recordings.
+9. Students cannot assign themselves admin roles.
+10. Students cannot modify protected answer keys.
+11. Students cannot change their own examination scores.
+12. Examination answers autosave.
+13. An unfinished examination can be resumed when permitted.
+14. A completed examination appears in history.
+15. Writing submissions persist.
+16. Speaking recordings upload to private storage.
+17. AI being disabled does not break the application.
+18. No secret appears in the production frontend bundle.
+19. .env.local is excluded from Git.
+20. Database RLS is enabled and tested on every private table.
+
+Run type checks, linting, unit tests, and production builds.
+
+Fix errors rather than hiding them.
+
+---
+
+# 22. PROJECT FILE STRUCTURE
+
+Use a maintainable structure similar to:
+
+src/
+  app/
+  components/
+  layouts/
+  pages/
+  routes/
+  features/
+    authentication/
+    dashboard/
+    listening/
+    reading/
+    writing/
+    speaking/
+    examination/
+    results/
+    vocabulary/
+    study/
+    administration/
+    settings/
+  hooks/
+  lib/
+    supabase/
+    validation/
+    utilities/
+  services/
+  types/
+  styles/
+
+supabase/
+  migrations/
+  functions/
+
+public/
+  assets/
+
+docs/
+  SETUP.md
+  SECURITY.md
+  DATABASE.md
+  DEPLOYMENT.md
+  USER_GUIDE.md
+
+.env.example
+.gitignore
+README.md
+
+Adjust the structure if the chosen architecture requires it, but keep responsibilities separated.
+
+---
+
+# 23. IMPLEMENTATION PLAN
+
+Build the application in properly tested milestones.
+
+Do not skip any milestone.
+
+### MILESTONE 0 — PROJECT INSPECTION
+
+Inspect the existing project if one is provided.
+
+Identify:
+- Existing features.
+- Existing dependencies.
+- Existing authentication.
+- Existing database connections.
+- Existing payment or subscription modules.
+- Existing design components.
+- Existing broken functionality.
+
+Do not modify or damage the existing paid/public IELTS LAB project.
+
+This is a separate private edition.
+
+Create a clear implementation plan.
+
+### MILESTONE 1 — FOUNDATION
+
+Build:
+- Project setup.
+- Design system.
+- Layout.
+- Navigation.
+- Responsive structure.
+- Environment configuration.
+- Supabase connection.
+
+### MILESTONE 2 — DATABASE AND SECURITY
+
+Build:
+- SQL migrations.
+- Authentication configuration.
+- Google OAuth.
+- Email allowlist.
+- User roles.
+- RLS policies.
+- Private storage buckets.
+- Protected answer handling.
+- Security documentation.
+
+Test these before building the full student platform.
+
+### MILESTONE 3 — STUDENT DASHBOARD
+
+Build:
+- Student profile.
+- Dashboard.
+- Progress indicators.
+- Recent history.
+- Study goals.
+
+### MILESTONE 4 — EXAMINATION ENGINE
+
+Build:
+- Examination system.
+- Timer.
+- Question navigation.
+- Autosaving.
+- Submission.
+- Results.
+- Resume support.
+
+### MILESTONE 5 — LISTENING
+
+Complete all Listening question types, audio playback, uploads, and scoring.
+
+### MILESTONE 6 — READING
+
+Complete all Reading question types, passage management, navigation, and scoring.
+
+### MILESTONE 7 — WRITING
+
+Build the writing workspace, task types, drafts, feedback, and history.
+
+### MILESTONE 8 — SPEAKING
+
+Build all three speaking parts, recording, storage, playback, and feedback.
+
+### MILESTONE 9 — LEARNING TOOLS
+
+Build vocabulary, flashcards, bookmarks, mistakes notebook, and study planning.
+
+### MILESTONE 10 — ADMINISTRATION
+
+Build user management, test creation, question bank, content management, and reports.
+
+### MILESTONE 11 — OPTIONAL AI
+
+Implement the optional protected AI integration.
+
+The platform must remain fully usable when AI is disabled.
+
+### MILESTONE 12 — FINAL TESTING
+
+Complete:
+- Security testing.
+- Functional testing.
+- Responsive testing.
+- Database testing.
+- Authentication testing.
+- Storage testing.
+- Performance checks.
+- Production build.
+
+### MILESTONE 13 — DEPLOYMENT
+
+Prepare the private source repository and free-tier hosting.
+
+Configure the correct production authentication callback URLs.
+
+Set all required deployment environment variables.
+
+Do not expose private secrets in GitHub.
+
+Verify that the deployed website still requires Google authentication and approved-email access.
+
+---
+
+# 24. BEGINNER-FRIENDLY MANUAL SETUP INSTRUCTIONS
+
+I am a beginner with limited coding knowledge.
+
+Whenever I must do something manually, explain it step by step.
+
+Do not assume I know how to configure Google OAuth, Supabase, environment files, SQL migrations, GitHub, or deployment settings.
+
+Create a detailed SETUP.md that explains:
+
+1. How to create a Supabase project.
+2. How to enable Google authentication.
+3. How to configure the Google Cloud OAuth application.
+4. Where to place the authorized redirect URLs.
+5. How to configure the Supabase Google provider.
+6. How to create and configure the database.
+7. How to run the SQL migrations.
+8. How to configure .env.local.
+9. How to add the owner email to the approved-user list.
+10. How to invite friends.
+11. How to start the application locally.
+12. How to test the security.
+13. How to push the code to a private GitHub repository.
+14. How to deploy the application.
+15. How to configure production environment variables.
+16. How to update the project later.
+17. How to export and back up records.
+
+Use clear commands for Windows PowerShell.
+
+Never ask me to paste secret keys into a public repository or commit them to GitHub.
+
+Do not invent configuration values. Use clearly marked placeholders.
+
+---
+
+# 25. ACCEPTANCE CRITERIA
+
+The project is finished only when:
+
+- The website works.
+- Google-only login works.
+- Only approved emails have access.
+- The owner can invite friends.
+- Students have separate private accounts.
+- Dashboard data comes from Supabase.
+- IELTS Academic and General Training are supported.
+- Listening works.
+- Reading works.
+- Writing works.
+- Speaking works.
+- Examination timers work.
+- Answers autosave.
+- Results are stored.
+- History is available.
+- Vocabulary tools work.
+- Admin tools work.
+- Audio files are securely stored.
+- Database security policies are active.
+- No sensitive credentials are exposed.
+- There are no subscription or payment features.
+- AI is optional.
+- No paid service is mandatory.
+- The website is responsive.
+- Production deployment works.
+- Setup and security documentation is complete.
+
+---
+
+# FINAL INSTRUCTION
+
+Build this as a real private IELTS learning platform, not a public commercial service.
+
+Prioritize reliability, privacy, security, persistent data storage, and functional examination features over unnecessary animations or decorative effects.
+
+Do not remove features just to make the implementation easier.
+
+Do not invent completed functionality.
+
+Do not skip security implementation.
+
+Do not make the entire project dependent on an AI API.
+
+Do not introduce a payment system under any circumstances.
+
+First inspect the project, then produce the implementation plan and begin development milestone by milestone.
+
+At the completion of each milestone:
+
+- Explain what was implemented.
+- List the files created or changed.
+- Report tests performed.
+- Report any errors or unfinished functionality.
+- Explain any manual setup I need to perform.
+- Tell me the exact next step.
+
+Make decisions using the requirements in this prompt. Where a technical detail is unspecified, choose the simplest secure and maintainable implementation that meets the requirements.
+
+**Final product: IELTS LAB — PRIVATE EDITION, a complete private IELTS practice platform for the owner and approved friends, with Google-only login, secure Supabase storage, and no subscription or mandatory payment.**
