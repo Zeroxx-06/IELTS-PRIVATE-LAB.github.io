@@ -31,13 +31,14 @@ If the MASTER DEVELOPMENT PROMPT for IELTS LAB — PRIVATE EDITION is available 
 - This is the first implementation stage. The working directory may be empty except, possibly, for documentation derived from the master prompt. If any files already exist, inspect them, preserve anything that works, and build on top of them.
 - The full build plan has 13 milestones. Stage 1 corresponds to **MILESTONE 1 — FOUNDATION** in the master prompt.
 - All later capabilities are OUT OF SCOPE here. Your job is to build the foundation they will stand on — nothing more, nothing less.
+- Revision note: this document incorporates three owner corrections that take precedence over any earlier copy of this prompt: (1) the credential-scan rule in Section 8 — the literal word `service_role` is allowed in validation code, tests, and security documentation, but no actual service-role credential may ever appear in frontend code or committed files; (2) the official component count is 19 top-level components (Sections 6.4 and 16); (3) Git-history safety — inspect before initializing, preserve existing history and remotes (Sections 3, 13, 14, and 16).
 
 ## 3. STEP 0 — MANDATORY READ-ONLY INSPECTION (DO THIS FIRST)
 
 Before writing any code:
 
 1. Inspect the working directory completely. List every existing file and folder.
-2. Identify any existing code, documentation, dependencies, or configuration files.
+2. Identify any existing code, documentation, dependencies, or configuration files. Also determine (read-only) whether the directory is already a Git repository (`git rev-parse --is-inside-work-tree`) and, if so, record its current branch, recent history, and remotes (`git remote -v`, `git log --oneline -5`).
 3. Confirm whether any of the following already exist anywhere: Supabase client code, authentication logic, SQL migrations, payment or subscription logic, or examination features. They should not. If they do, report them and do not delete working functionality.
 4. Produce a short Inspection Summary: what exists, what is missing, and the exact Stage 1 plan (files to create, commands to run, order of work).
 5. Do not modify or delete anything during inspection. Inspection is strictly read-only.
@@ -163,27 +164,31 @@ Typography:
 
 Design character: premium educational, modern editorial, minimal visual clutter, subtle surface elevation, no heavy gradients or decorative noise. Dark theme is the default and only theme in Stage 1.
 
-### 6.4 Component library — every component listed here is REQUIRED in Stage 1
+### 6.4 Component library — 19 top-level components, every one REQUIRED in Stage 1
 
 All components must be typed, accessible, keyboard-operable, and reusable.
+
+Official count: **19 top-level components**. Items 4, 5, and 6 are three separate components; item 9, the Toast system, counts as ONE component (ToastProvider + the useToast hook + the Toast view). This count is what the acceptance criteria in Section 16 verify.
 
 1. **Button** — variants: primary (white background, dark text), accent (gold), secondary (surface-2 with border), ghost (transparent), danger (error color). Sizes sm/md/lg. Props: `loading` (spinner replaces the label and blocks further clicks), `disabled`, `leftIcon`, `rightIcon`, `fullWidth`.
 2. **Card** — surface background, border, radius-lg; subcomponents CardHeader, CardTitle, CardDescription, CardContent, CardFooter.
 3. **Badge** — variants neutral, accent, success, error, warning. Used to mark unbuilt modules with a "Stage N" label.
-4. **Input / Textarea / Select** — label, helper text, and error message props; disabled state; accessible auto-generated ids; consistent with the design system.
-5. **Modal** — portal-rendered, blurred backdrop, closes on Escape and backdrop click, focus trap, returns focus to the trigger on close, `aria-modal` with accessible title and description.
-6. **ConfirmationDialog** — built on Modal; props for title, message, confirm/cancel labels, and a `danger` variant for destructive actions (used by later stages).
-7. **Toast system** — `ToastProvider` + `useToast()` hook. Kinds: info, success, error, warning. Auto-dismiss after 4s (errors 6s), manual dismiss button, maximum 4 visible, stacked bottom-right (top on mobile), `aria-live="polite"`.
-8. **Skeleton** — shimmer animation; SkeletonText variant for line placeholders.
-9. **Spinner** — sizes sm/md/lg.
-10. **EmptyState** — icon, title, description, optional action button.
-11. **ErrorState** — title "Something went wrong", human-readable description, Retry action.
-12. **ProgressBar** — 0–100, `role="progressbar"` with accessible label, accent fill.
-13. **Tabs** — arrow-key navigable, correct `tablist`/`tab`/`tabpanel` roles.
-14. **Tooltip** — appears on hover and keyboard focus.
-15. **DropdownMenu** — trigger + menu items, keyboard navigation, closes on Escape and outside click. Used by ProfileMenu.
-16. **PageHeader** — title, description, right-aligned actions slot.
-17. **Logo** — "IELTS LAB" wordmark with an accent-gold detail and small "Private Edition" subtitle.
+4. **Input** — text input with label, helper text, and error message props; disabled state; accessible auto-generated ids; consistent with the design system.
+5. **Textarea** — the same contract as Input, for multi-line text.
+6. **Select** — the same contract as Input, for single-choice selection.
+7. **Modal** — portal-rendered, blurred backdrop, closes on Escape and backdrop click, focus trap, returns focus to the trigger on close, `aria-modal` with accessible title and description.
+8. **ConfirmationDialog** — built on Modal; props for title, message, confirm/cancel labels, and a `danger` variant for destructive actions (used by later stages).
+9. **Toast system** — `ToastProvider` + `useToast()` hook + Toast view. Kinds: info, success, error, warning. Auto-dismiss after 4s (errors 6s), manual dismiss button, maximum 4 visible, stacked bottom-right (top on mobile), `aria-live="polite"`.
+10. **Skeleton** — shimmer animation; SkeletonText variant for line placeholders.
+11. **Spinner** — sizes sm/md/lg.
+12. **EmptyState** — icon, title, description, optional action button.
+13. **ErrorState** — title "Something went wrong", human-readable description, Retry action.
+14. **ProgressBar** — 0–100, `role="progressbar"` with accessible label, accent fill.
+15. **Tabs** — arrow-key navigable, correct `tablist`/`tab`/`tabpanel` roles.
+16. **Tooltip** — appears on hover and keyboard focus.
+17. **DropdownMenu** — trigger + menu items, keyboard navigation, closes on Escape and outside click. Used by ProfileMenu.
+18. **PageHeader** — title, description, right-aligned actions slot.
+19. **Logo** — "IELTS LAB" wordmark with an accent-gold detail and small "Private Edition" subtitle.
 
 ### 6.5 Layouts
 
@@ -263,7 +268,7 @@ Requirements:
 - `validateEnv()` returns `{ ok, missing: string[], invalid: string[] }`. Validation rules:
   - Both variables must be non-empty.
   - URL must parse and start with `https://`.
-  - Reject any value that contains the literal string `service_role` (this protects against pasting the wrong key; show a clear message explaining the difference).
+  - Reject any value that contains the literal string `service_role` (this protects against pasting the wrong key; show a clear message explaining the difference). The literal text `service_role` inside this validation code and its tests is allowed — see Section 8.
 - The app must NEVER print environment values in logs, errors, or the UI. Variable NAMES are fine.
 
 ### 7.2 Supabase client
@@ -281,7 +286,7 @@ Requirements:
 
 - `.gitignore` must exclude: `node_modules/`, `dist/`, `.env.local`, `.env*.local`, `coverage/`, `.DS_Store`, log files, `.vite/`, editor folders — and must NOT exclude `.env.example` (use a negation rule if needed).
 - `.env.example` contains ONLY placeholders and explanatory comments (see Section 14 for the exact template). Real values never go into `.env.example`.
-- Verify by searching the committed code that there is no `service_role` string, no hardcoded JWT (anything starting `eyJ`), and no API key anywhere in src/.
+- Credential scan (must pass before every commit): NO actual credential may appear in the committed source. Search all committed files for JWT-shaped strings (anything starting with `eyJ`), long base64 or hex-style secrets, and any Supabase or third-party API key — none may exist. The literal text `service_role` IS ALLOWED in exactly three places: the environment validation code in `src/lib/config/env.ts` (which checks for that string), the tests that verify that rejection behavior (Section 11, test 1), and security documentation such as docs/SECURITY.md. The literal word must never appear together with, or as part of, an actual key, secret, token, or credential value, and no actual service-role key may exist in any frontend file or committed file. If an actual service-role credential is ever found in a committed file, stop and report it to the owner in the completion report so it can be treated as compromised.
 - No `dangerouslySetInnerHTML` anywhere (React's default escaping is your XSS baseline for this stage).
 - Error messages shown to users are human-readable and never include stack traces, URLs with keys, or environment values.
 - Do not store anything meaningful in localStorage in this stage.
@@ -335,9 +340,12 @@ Quality gates — run ALL of them and fix every failure (do not hide problems wi
 
 ## 13. GIT REQUIREMENTS
 
-- Initialize Git on the `main` branch and commit the finished Stage 1 with a message such as "Stage 1: Foundation — scaffold, design system, layouts, routing, Supabase client".
+- **Inspect before touching Git.** During Step 0 you already determined whether the directory is already a Git repository. Apply the matching case below.
+- **If a repository already exists:** do NOT run `git init`, do not delete, rename, or replace existing remotes, do not rewrite, squash, or force-push existing history, and do not create duplicate repositories or branches. Preserve all existing history and remotes exactly as they are, and commit the Stage 1 changes on top of the existing history, on the repository's current branch (use `main` only if that is already the current branch or the repository has no commits yet).
+- **If no repository exists:** initialize Git on the `main` branch and make the Stage 1 commit.
+- Keep commits minimal and purposeful: one coherent Stage 1 commit (for example "Stage 1: Foundation — scaffold, design system, layouts, routing, Supabase client"), or the smallest reviewable set — no unnecessary incremental commits.
 - Verify `git check-ignore .env.local` outputs the file path and `git status` does not list `.env.local`.
-- Pushing to GitHub is a manual owner step (Section 14, Step 9) because it needs the owner's GitHub account.
+- Pushing to GitHub is a manual owner step (Section 14, Step 9) because it needs the owner's GitHub account. If a remote already points to the owner's repository, reuse it; never add a duplicate remote.
 
 ## 14. MANUAL OWNER STEPS — BEGINNER, WINDOWS POWERSHELL (ALSO REPRODUCE IN docs/SETUP.md)
 
@@ -404,8 +412,17 @@ Open http://localhost:5173 in your browser.
 - Shrink the window to phone width: the sidebar becomes a hamburger drawer.
 
 **Step 8 — Git commit (the agent does this, you verify)**
+First check whether the folder is already a Git repository:
+```powershell
+git rev-parse --is-inside-work-tree
+```
+- If it prints `true`, a repository already exists: do NOT run `git init`. Existing history and remotes are preserved exactly; you can view them with `git log --oneline -5` and `git remote -v`.
+- If it prints an error (not a repository), initialize:
 ```powershell
 git init
+```
+Then, in either case:
+```powershell
 git add .
 git status        # .env.local must NOT appear in the list
 git commit -m "Stage 1: Foundation"
@@ -416,10 +433,13 @@ If `.env.local` appears in git status, STOP and fix `.gitignore` before committi
 1. Go to https://github.com, sign in, click "New repository", name it `ielts-lab-private`, select **Private**, do NOT add a README, .gitignore, or license, then click "Create repository".
 2. Back in PowerShell:
 ```powershell
+# Only if git remote -v shows no origin yet:
 git remote add origin https://github.com/<YOUR_GITHUB_USERNAME>/ielts-lab-private.git
+# Only for a freshly initialized repository (skip if the repo already had a branch with history):
 git branch -M main
 git push -u origin main
 ```
+If the folder already was a Git repository, keep its existing remote and current branch name and push that branch instead (`git push -u origin <CURRENT_BRANCH_NAME>`).
 3. Open the repository page on GitHub and confirm `.env.local` is NOT in the file list. If it is, do not share the repository and tell the coding agent at the start of Stage 2 to purge it from history.
 
 **Step 10 — Stop here.** Do not run any SQL, do not enable any auth provider, do not deploy. When every acceptance criterion in Section 16 passes, request the Stage 2 prompt.
@@ -450,7 +470,7 @@ Then STOP. Do not begin any Stage 2 work.
 
 **Design and interface**
 - [ ] The dark premium theme uses the exact master-prompt palette tokens plus the derived tokens defined in Section 6.3.
-- [ ] All 17 components from Section 6.4 exist and behave as specified.
+- [ ] All 19 top-level components from Section 6.4 exist and behave as specified (Input, Textarea, and Select counted individually; the Toast system counted as one).
 - [ ] Sidebar, icon rail, and mobile drawer all work; no horizontal overflow at 375/768/1024/1280/1920 px.
 - [ ] Keyboard navigation and visible focus rings work across sidebar, drawer, buttons, modal, dropdown, tabs, and toasts.
 - [ ] No emojis in the interface; Lucide icons throughout.
@@ -466,7 +486,7 @@ Then STOP. Do not begin any Stage 2 work.
 - [ ] `.env.example` contains placeholders only.
 - [ ] With missing environment variables the app shows SetupRequiredPage (variable names only, no values, no crash).
 - [ ] With valid variables the System status card shows Supabase: Connected; with wrong values it shows a friendly Unreachable state, no crash.
-- [ ] The committed source contains no `service_role` string, no hardcoded JWT, and no API key (verified by search).
+- [ ] The credential scan passes: no actual key, secret, token, or JWT (`eyJ...`) anywhere in committed files; the literal word `service_role` appears only in the environment validation code, the tests that verify its rejection, and security documentation.
 
 **Security and policy**
 - [ ] No pricing, subscription, payment, advertisement, or public-registration UI exists anywhere.
@@ -475,7 +495,7 @@ Then STOP. Do not begin any Stage 2 work.
 
 **Documentation and Git**
 - [ ] README.md and docs/SETUP.md fully cover Stage 1 including Windows PowerShell steps and troubleshooting; the four stub docs state their completion stages.
-- [ ] Git is initialized on main with the Stage 1 commit; `.env.local` is absent from the commit and from GitHub.
+- [ ] Git state is safe and correct: any pre-existing repository kept its history and remotes untouched (no `git init` over an existing repository, no duplicate remotes, no history rewrites or branch renames of existing history); if no repository existed, Git was initialized on `main`; the Stage 1 commit exists; `.env.local` is absent from the commit and from GitHub.
 
 **Scope discipline**
 - [ ] No Stage 2+ work has started: no SQL migrations, no tables, no RLS, no OAuth configuration, no storage buckets, no dashboard statistics, no examination features, no AI features, no deployment configuration.
