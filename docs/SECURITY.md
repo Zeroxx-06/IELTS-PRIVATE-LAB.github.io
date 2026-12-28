@@ -12,6 +12,6 @@ Legacy JWT-style anon keys (`eyJ...`) are not used in this project at all — th
 
 ## Stage 2 security model (delivered)
 
-- Authorization is enforced in PostgreSQL: the `allowed_users` allowlist is sealed for clients, all private tables are protected by RLS that requires an approved and active member, and the `auth.users` sign-up trigger rejects unapproved/suspended accounts before they become usable.
+- Authorization is enforced in PostgreSQL: the `allowed_users` allowlist is sealed for clients, all private tables are protected by RLS that requires an approved and active member, and the native Supabase "Before User Created" auth hook rejects unapproved/suspended accounts before they become usable.
 - The frontend gate (`ProtectedRoute`) shapes the experience only — it is never the security boundary.
 - Storage buckets, audit logging and admin-role powers are NOT part of Stage 2; they arrive with the stages that need them and will follow the same RLS/least-privilege patterns documented in `docs/STAGE-2-SECURITY.md`.

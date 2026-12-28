@@ -2,7 +2,7 @@
 
 **Private — invitation only.** This is the owner's personal IELTS practice platform, built exclusively for the owner and personally approved friends. It is not a commercial product, and it is not affiliated with IELTS(tm) or Cambridge Assessment in any way. All practice content is original or properly licensed.
 
-**Current stage: Stage 2 — Database, Google Authentication & Security.** This stage adds the private email allowlist (`allowed_users`), user profiles and preferences tables, the sign-up gate trigger, Row Level Security on every table, real Google-only sign-in with database-backed authorization, protected routes, an honest access-denied state and working sign-out. Practice features arrive in later stages.
+**Current stage: Stage 2 — Database, Google Authentication & Security.** This stage adds the private email allowlist (`allowed_users`), user profiles and preferences tables, the native Supabase "Before User Created" auth hook as the sign-up gate, Row Level Security on every table, real Google-only sign-in with database-backed authorization, protected routes, an honest access-denied state and working sign-out. Practice features arrive in later stages.
 
 ## What is this?
 
@@ -32,15 +32,18 @@ IELTS LAB is a private study and mock-examination workspace for IELTS Academic a
 
 1. Install Node.js 24 LTS and verify with `node -v` (expect v24.x or v26.x).
 2. Copy `.env.example` to `.env.local` and fill in your Supabase **Project URL** and **Publishable key** (starts with `sb_publishable_`).
-3. Apply the Stage 2 migration in the Supabase SQL Editor:
-   `supabase/migrations/20261228120000_private_auth_security.sql`.
-4. Run the owner bootstrap with YOUR Google email:
-   `supabase/owner-bootstrap.sql` (replace the placeholder first).
-5. Enable the Google provider (Supabase dashboard) and create the Google
+3. Apply the Stage 2 migration with the Supabase CLI (all schema changes are version-controlled migrations — never hand-edited SQL):
+   `supabase login` → `supabase link --project-ref <ref>` → `supabase db push --dry-run` → `supabase db push`.
+4. Enable the native **"Before User Created"** hook in the Supabase Dashboard
+   (Authentication → Hooks → Postgres function `private.hook_before_user_created`) —
+   this is what rejects unapproved sign-ups before an account is created.
+5. Run the owner bootstrap with YOUR Google email:
+   `supabase/owner-bootstrap.sql` (replace the placeholder first; a pure data change).
+6. Enable the Google provider (Supabase dashboard) and create the Google
    Cloud OAuth client — the exact click-by-click walkthrough, including
    testing an approved and an unapproved account, is in
    **[docs/STAGE-2-SUPABASE-SETUP.md](docs/STAGE-2-SUPABASE-SETUP.md)**.
-6. `npm install`, then `npm run dev`, then open http://localhost:5173.
+7. `npm install`, then `npm run dev`, then open http://localhost:5173.
 
 If the environment variables are missing or invalid, the app shows a safe Setup page listing the variable names (never values) instead of crashing — fix `.env.local` and press "Check again".
 
@@ -78,7 +81,7 @@ If the environment variables are missing or invalid, the app shows a safe Setup 
 ## Security notes
 
 - The browser uses **only** the current-format publishable key (`sb_publishable_...`) via `VITE_SUPABASE_PUBLISHABLE_KEY`. Private secret keys (`sb_secret_...`) and legacy JWT-style keys (`eyJ...`) are rejected by validation and never belong in frontend code.
-- Authorization is enforced **in PostgreSQL**: the `allowed_users` allowlist is completely sealed for clients (no privileges, no RLS policies), every private table is protected by RLS that requires an approved, active member, and the `auth.users` sign-up trigger rejects unapproved and suspended accounts.
+- Authorization is enforced **in PostgreSQL**: the `allowed_users` allowlist is completely sealed for clients (no privileges, no RLS policies), every private table is protected by RLS that requires an approved, active member, and the native Supabase "Before User Created" auth hook rejects unapproved and suspended accounts before an account is created. A separate constructive trigger only creates profile/preferences rows and never grants anything.
 - Frontend route protection shapes the experience only — it is never the security boundary. Database protection relies on RLS and least-privilege grants.
 - `.env.local` (and `.env`) are Git-ignored and must never be committed or pushed. `.env.example` is the committed template and contains placeholders only.
 - Run `npm run scan:credentials` before every commit — it fails loudly if a real credential value appears in any file.

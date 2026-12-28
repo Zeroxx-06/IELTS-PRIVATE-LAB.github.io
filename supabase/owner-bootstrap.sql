@@ -3,14 +3,22 @@
 -- Stage 2: OWNER BOOTSTRAP — add the owner's own Google email
 --
 -- File:    supabase/owner-bootstrap.sql
--- Run in:  Supabase Dashboard -> SQL Editor -> New query
---          (AFTER the Stage 2 migration has been applied — see
---           docs/STAGE-2-SUPABASE-SETUP.md, Step 3)
+-- Run in:  Supabase Dashboard -> SQL Editor -> New query  (OR from the CLI:
+--          supabase db query --remote=YOUR_PROJECT_REF --file supabase/owner-bootstrap.sql)
+--          AFTER the Stage 2 migration has been applied via the Supabase CLI
+--          (docs/STAGE-2-SUPABASE-SETUP.md, Steps 2 and 4).
+--
+-- THIS IS A DATA CHANGE, NOT A SCHEMA CHANGE
+--   Only INSERT/SELECT statements live here. Schema objects (tables,
+--   functions, triggers, policies, the auth hook) are created exclusively by
+--   version-controlled migrations applied with `supabase db push`. That is
+--   why this file is safe to run in the SQL Editor while migrations are not.
 --
 -- WHY THIS MUST RUN BEFORE THE FIRST SIGN-IN
---   The Stage 2 trigger on auth.users REJECTS any account whose email is
---   not on this allowlist, and the application denies every account that
---   is not an active allowlist entry. If you try to sign in before running
+--   The native "Before User Created" auth hook
+--   (private.hook_before_user_created) REJECTS any signup whose email is
+--   not on this allowlist, and the application denies every account that is
+--   not an active allowlist entry. If you try to sign in before running
 --   this file with YOUR real Google email, sign-in will be refused — that
 --   is the security working as intended, not a bug.
 --
@@ -24,7 +32,7 @@
 --   commented statement at the bottom). Their first approved Google
 --   sign-in flips them to 'active' automatically. An invitation
 --   management screen is planned for the administration stage — until
---   then, the SQL Editor is the only way in, by design.
+--   then, owner-run SQL is the only way in, by design.
 --
 -- SECURITY NOTES
 --   * Never run SQL from untrusted sources; this file is the only
@@ -32,9 +40,9 @@
 --   * The frontend can never execute this operation: the
 --     public.allowed_users table has no client privileges at all.
 --   * If you ever need to remove someone's access entirely, set their row
---     to status 'suspended' (they will be denied everywhere, including
---     existing sessions at the next check) or delete the row (existing
---     accounts lose all data access immediately via RLS).
+--     to status 'suspended' (the hook refuses their future sign-ups, and
+--     existing sessions lose all data access at the next check) or delete
+--     the row (existing accounts lose all data access immediately via RLS).
 -- ===========================================================================
 
 -- ---------------------------------------------------------------------------

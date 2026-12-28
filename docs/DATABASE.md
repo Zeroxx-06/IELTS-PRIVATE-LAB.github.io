@@ -7,11 +7,15 @@
 ## Where the schema lives
 
 - Migration: `supabase/migrations/20261228120000_private_auth_security.sql`
-  (single, ordered, re-runnable; apply via the Supabase SQL Editor — see
-  `docs/STAGE-2-SUPABASE-SETUP.md`, Step 2).
+  (single, ordered, re-runnable; applied with the Supabase CLI — review with
+  `supabase db push --dry-run`, apply with `supabase db push`; see
+  `docs/STAGE-2-SUPABASE-SETUP.md`, Step 2. Never applied by pasting into
+  the SQL Editor, which would bypass the version-controlled history).
 - Owner bootstrap: `supabase/owner-bootstrap.sql` (adds the owner's Google
-  email to the allowlist — placeholder included, never a real address).
-- Database tests: `supabase/tests/` (pgTAP; run in the SQL Editor).
+  email to the allowlist — placeholder included, never a real address; a
+  pure DATA change, not a migration).
+- Database tests: `supabase/tests/` (pgTAP; run locally with
+  `supabase test db`).
 
 ## Tables (Stage 2)
 
@@ -39,7 +43,8 @@ Editor only. Invitations from the app arrive in the administration stage.
 | `full_name` / `avatar_url` | text | from Google profile metadata |
 | `created_at` / `updated_at` | timestamptz | auto-maintained |
 
-Created ONLY by the sign-up trigger. Clients get SELECT + UPDATE on
+Created ONLY by the constructive sign-up trigger and the idempotent
+self-heal in `get_my_access()`. Clients get SELECT + UPDATE on
 `full_name`/`avatar_url` for their own row (column-level grants; `email`
 and `id` are immutable). No role column — the authoritative role lives in
 `allowed_users`.
@@ -59,16 +64,28 @@ updatable (column grants), so ownership cannot be moved.
 
 ## Functions, triggers and policies
 
+- `private.hook_before_user_created(event jsonb)` — the body of Supabase's
+  **native "Before User Created" auth hook**: rejects new signups whose
+  normalized email is missing, not allowlisted or suspended (returns
+  `{"error": {"message", "http_code": 403}}`), allows invited/active emails
+  (returns `{}`). Fails closed. Enabled afterwards in the Dashboard
+  (Authentication → Hooks — see `docs/STAGE-2-SUPABASE-SETUP.md`, Step 3);
+  `EXECUTE` is revoked from all client roles and granted only to
+  `supabase_auth_admin`.
 - `private.is_active_approved()` — SECURITY DEFINER helper (pinned empty
   `search_path`, executed only by `authenticated`): true when the JWT's
   email is allowlisted with status `active`. Used by every RLS policy.
 - `public.get_my_access()` — app-facing authorization RPC: identity from
   the JWT only; empty result = not approved; promotes `invited → active`
-  on the first authenticated call.
+  and self-heals a missing profile row on the first authenticated call.
 - `private.handle_new_auth_user()` + `trg_ielts_lab_on_auth_user_created`
-  on `auth.users` — rejects missing/unapproved/suspended emails at account
-  creation, creates the profile and default preferences, completes
-  invitations.
+  on `auth.users` — purely CONSTRUCTIVE (never rejects): creates the
+  profile and default preferences for approved accounts, completes
+  invitations; does nothing for unapproved/suspended emails. Grants no
+  privileges, invents no roles.
+- `private.ensure_member_rows(...)` — the shared idempotent member-row
+  creation used by the trigger and the self-heal.
+- `private.accept_invitation(email)` — invited → active exactly once.
 - `private.normalize_allowed_user_email()` — lowercases/trims allowlist
   emails on write.
 - `private.set_updated_at()` — keeps `updated_at` truthful on every update.
@@ -81,7 +98,8 @@ requires ownership (`auth.uid()`) AND active approval. Full rationale:
 
 ## Indexes
 
-- `allowed_users_email_unique` (unique) — identity lookups + uniqueness.
+- `allowed_users_email_unique` (unique) — identity lookups + uniqueness
+  (including the auth hook's per-signup lookup).
 - `allowed_users_status_idx` — status filtering (administration stage).
 - `profiles_email_idx` — email lookups for maintenance queries.
 - Primary keys cover the `auth.uid()`-based policy lookups.
