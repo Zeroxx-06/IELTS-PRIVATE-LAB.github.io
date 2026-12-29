@@ -70,6 +70,12 @@ export interface McqContent {
   options: string[];
   /** Optional future media reference (audio snippet for listening). */
   media_ref?: string;
+  /**
+   * Stage 5 (additive): when true the question has MULTIPLE correct answers
+   * and students tick checkboxes; the key then stores {selected_indices}.
+   * The Stage 5 migration extends qb_answer_shape_ok accordingly.
+   */
+  multiple?: boolean;
 }
 
 export interface StatementContent {
@@ -180,7 +186,10 @@ export type QuestionContent =
 // Answer keys (stored ONLY in public.qb_answers — never in questions)
 // ---------------------------------------------------------------------------
 
-export type McqAnswer = { selected_index: number };
+export type McqAnswer =
+  | { selected_index: number }
+  /** Stage 5 (additive): multiple-correct questions key all indices. */
+  | { selected_indices: number[] };
 
 export type TfngAnswer = { value: "TRUE" | "FALSE" | "NOT_GIVEN" };
 

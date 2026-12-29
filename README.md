@@ -2,11 +2,11 @@
 
 **Private — invitation only.** This is the owner's personal IELTS practice platform, built exclusively for the owner and personally approved friends. It is not a commercial product, and it is not affiliated with IELTS(tm) or Cambridge Assessment in any way. All practice content is original or properly licensed.
 
-**Current stage: Stage 4 — IELTS Question Bank & Content Management.** This stage builds the content infrastructure the examination stages will run on: a normalized question bank (Academic + General Training × Listening/Reading/Writing/Speaking, 21 question types) with owner/admin-only management, a draft → published → archived workflow, immutable publish-time versioning, a protected answer-key table students can never read, database-side search/filtering/pagination and a validated JSON import/export. The private email allowlist (`allowed_users`), the native "Before User Created" auth hook, Row Level Security and Google-only sign-in from Stage 2, and the real dashboard/profile/preferences from Stage 3, are all unchanged.
+**Current stage: Stage 5 — IELTS Listening Examination Module.** This stage builds the content infrastructure the examination stages will run on: a normalized question bank (Academic + General Training × Listening/Reading/Writing/Speaking, 21 question types) with owner/admin-only management, a draft → published → archived workflow, immutable publish-time versioning, a protected answer-key table students can never read, database-side search/filtering/pagination and a validated JSON import/export. The private email allowlist (`allowed_users`), the native "Before User Created" auth hook, Row Level Security and Google-only sign-in from Stage 2, and the real dashboard/profile/preferences from Stage 3, are all unchanged.
 
 ## What is this?
 
-IELTS LAB is a private study and mock-examination workspace for IELTS Academic and General Training preparation. Stage 1 shipped the premium dark interface, the full navigation architecture, a reusable component library, and a live Supabase connectivity check. Stage 2 turned the app into a genuinely private platform: Google sign-in is real, and access is decided by the owner-managed database allowlist — enforced in PostgreSQL with Row Level Security, not just in the UI. Stage 3 made the signed-in area personal: a real dashboard (name, avatar, test type, target band, timezone — all from the database), a profile page, learning preferences and honest empty states wherever the examination modules have not been built yet. Stage 4 added the owner/admin question bank: creation, editing, publication, archiving and import/export of examination content, with correct answers stored in a separate, student-invisible table.
+IELTS LAB is a private study and mock-examination workspace for IELTS Academic and General Training preparation. Stage 1 shipped the premium dark interface, the full navigation architecture, a reusable component library, and a live Supabase connectivity check. Stage 2 turned the app into a genuinely private platform: Google sign-in is real, and access is decided by the owner-managed database allowlist — enforced in PostgreSQL with Row Level Security, not just in the UI. Stage 3 made the signed-in area personal: a real dashboard (name, avatar, test type, target band, timezone — all from the database), a profile page, learning preferences and honest empty states wherever the examination modules have not been built yet. Stage 4 added the owner/admin question bank: creation, editing, publication, archiving and import/export of examination content, with correct answers stored in a separate, student-invisible table. Stage 5 turned the bank into a working Listening module: practice sessions and simulated examinations assembled from bank questions, private-bucket audio, a server-timed attempt lifecycle with autosave, server-side scoring against protected keys, a validation-gated publish flow for tests, and results with configurable (never invented) band conversion.
 
 ## Tech stack
 
@@ -69,8 +69,8 @@ If the environment variables are missing or invalid, the app shows a safe Setup 
 | 1 | Foundation (design system, layouts, routing, Supabase connection) | Shipped |
 | 2 | Database & Security (migrations, RLS, Google-only sign-in) | Shipped |
 | 3 | Dashboard & Personal Data (real dashboard, profile, preferences) | Shipped |
-| 4 | Question Bank & Content Management (question bank, owner/admin CMS, publication workflow, import/export) | **Current** |
-| 5 | Listening | Pending |
+| 4 | Question Bank & Content Management (question bank, owner/admin CMS, publication workflow, import/export) | Shipped |
+| 5 | Listening (practice + simulated examinations, private audio, server scoring, publish gate) | **Current** |
 | 6 | Reading | Pending |
 | 7 | Writing | Pending |
 | 8 | Speaking | Pending |
@@ -98,6 +98,8 @@ If the environment variables are missing or invalid, the app shows a safe Setup 
 - [docs/STAGE-2-SECURITY.md](docs/STAGE-2-SECURITY.md) — Stage 2 security architecture
 - [docs/STAGE-3-IMPLEMENTATION.md](docs/STAGE-3-IMPLEMENTATION.md) — Stage 3 walkthrough (dashboard, profile, preferences, tests, manual steps)
 - [docs/STAGE-4-QUESTION-BANK.md](docs/STAGE-4-QUESTION-BANK.md) — Stage 4 walkthrough (schema, editor, publication workflow, versioning, import/export, manual steps)
+- [docs/STAGE-5-IMPLEMENTATION.md](docs/STAGE-5-IMPLEMENTATION.md) — Stage 5 walkthrough (exam runner, scoring, audio, test builder)
+- [docs/STAGE-5-MANUAL-SETUP.md](docs/STAGE-5-MANUAL-SETUP.md) — Stage 5: every manual step for the owner
 - [docs/DATABASE.md](docs/DATABASE.md) — database objects reference
 - [supabase/tests/README.md](supabase/tests/README.md) — how to run the pgTAP RLS test suite
 - [docs/USER_GUIDE.md](docs/USER_GUIDE.md) — what users can do today

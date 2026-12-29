@@ -14,6 +14,7 @@ import {
   UserRound,
   SlidersHorizontal,
   Database,
+  ListMusic,
 } from "lucide-react";
 import type { UserRole } from "./auth";
 
@@ -72,6 +73,15 @@ export const NAV_SECTIONS: NavSection[] = [
         roles: ["owner", "admin"],
         description: "Create and manage examination content",
       },
+      {
+        id: "listening-tests",
+        label: "Listening tests",
+        path: "/admin/listening",
+        icon: ListMusic,
+        stage: null,
+        roles: ["owner", "admin"],
+        description: "Build and publish listening examinations",
+      },
     ],
   },
   {
@@ -83,8 +93,8 @@ export const NAV_SECTIONS: NavSection[] = [
         label: "Listening",
         path: "/listening",
         icon: Headphones,
-        stage: 5,
-        description: "Train your ear. Build accuracy.",
+        stage: null,
+        description: "Practice and simulated examinations.",
       },
       {
         id: "reading",

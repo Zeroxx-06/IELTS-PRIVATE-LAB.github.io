@@ -75,6 +75,49 @@ export function describeDataError(rawMessage: string): string {
     );
   }
 
+  // Stage 5 listening module -------------------------------------------------
+  if (
+    message.includes("listening_") &&
+    (message.includes("does not exist") ||
+      message.includes("could not find the function"))
+  ) {
+    return (
+      "The listening tables or functions are missing from the database. The " +
+      "Stage 5 migration has not been applied yet — run `supabase db push` " +
+      "(see docs/STAGE-5-SUPABASE-SETUP.md), then try again."
+    );
+  }
+  if (message.includes("this listening test is not available")) {
+    return (
+      "This listening test is not published (or no longer exists). Ask the " +
+      "owner to publish it, then try again."
+    );
+  }
+  if (message.includes("attempt was already")) {
+    return (
+      "This attempt is already finished, so it cannot be submitted again. " +
+      "Open the results page to see your score."
+    );
+  }
+  if (message.includes("attempt not found, or it does not belong to you")) {
+    return (
+      "This attempt could not be found under your account. You can only " +
+      "open your own attempts."
+    );
+  }
+  if (message.includes("answer structure is not valid")) {
+    return (
+      "An answer could not be saved because its structure does not match " +
+      "the question type. Reload the exam and try again."
+    );
+  }
+  if (message.includes("only owner or admin accounts may")) {
+    return (
+      "Only owner or admin accounts can manage listening content. Your role " +
+      "comes from the platform's private access list."
+    );
+  }
+
   if (
     message.includes("could not find the function") ||
     (message.includes("relation") && message.includes("does not exist"))

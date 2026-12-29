@@ -24,6 +24,15 @@ const Overview = lazy(() => import("../pages/Overview"));
 const Profile = lazy(() => import("../pages/Profile"));
 const Preferences = lazy(() => import("../pages/Preferences"));
 const Listening = lazy(() => import("../pages/Listening"));
+const ListeningTestInstructions = lazy(
+  () => import("../pages/listening/TestInstructionsPage"),
+);
+const ListeningExamRunner = lazy(
+  () => import("../pages/listening/ExamRunnerPage"),
+);
+const ListeningAttemptResults = lazy(
+  () => import("../pages/listening/AttemptResultsPage"),
+);
 const Reading = lazy(() => import("../pages/Reading"));
 const Writing = lazy(() => import("../pages/Writing"));
 const Speaking = lazy(() => import("../pages/Speaking"));
@@ -41,6 +50,12 @@ const QuestionBank = lazy(() => import("../pages/admin/QuestionBankPage"));
 const QuestionEditor = lazy(() => import("../pages/admin/QuestionEditorPage"));
 const QuestionDetail = lazy(() => import("../pages/admin/QuestionDetailPage"));
 const Passages = lazy(() => import("../pages/admin/PassagesPage"));
+
+// Stage 5 — owner/admin listening test management.
+const ListeningTests = lazy(() => import("../pages/admin/ListeningTestsPage"));
+const ListeningTestBuilder = lazy(
+  () => import("../pages/admin/ListeningTestBuilderPage"),
+);
 
 /*
  * AccessDenied is rendered by ProtectedRoute for refused sessions, so it is
@@ -86,6 +101,9 @@ export function AppRoutes() {
             <Route path="/profile" element={<Profile />} />
             <Route path="/preferences" element={<Preferences />} />
             <Route path="/listening" element={<Listening />} />
+            <Route path="/listening/:testId" element={<ListeningTestInstructions />} />
+            <Route path="/listening/attempt/:attemptId" element={<ListeningAttemptResults />} />
+            <Route path="/listening/attempt/:attemptId/run" element={<ListeningExamRunner />} />
             <Route path="/reading" element={<Reading />} />
             <Route path="/writing" element={<Writing />} />
             <Route path="/speaking" element={<Speaking />} />
@@ -134,6 +152,24 @@ export function AppRoutes() {
               element={
                 <RequireRole roles={CONTENT_MANAGER_ROLES}>
                   <QuestionEditor />
+                </RequireRole>
+              }
+            />
+
+            {/* Stage 5 — owner/admin listening test management */}
+            <Route
+              path="/admin/listening"
+              element={
+                <RequireRole roles={CONTENT_MANAGER_ROLES}>
+                  <ListeningTests />
+                </RequireRole>
+              }
+            />
+            <Route
+              path="/admin/listening/:id"
+              element={
+                <RequireRole roles={CONTENT_MANAGER_ROLES}>
+                  <ListeningTestBuilder />
                 </RequireRole>
               }
             />

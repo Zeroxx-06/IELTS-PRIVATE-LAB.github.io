@@ -174,10 +174,12 @@ describe("routing smoke tests", () => {
     expect(await screen.findByText(/nothing here \(404\)/i)).toBeInTheDocument();
   });
 
-  it("/listening renders the UnderConstructionPage mentioning Stage 5", async () => {
+  // Stage 5 made Listening live: the route now renders the real module
+  // (published tests + attempts), NOT the under-construction stub.
+  it("/listening renders the live Stage 5 module home", async () => {
     renderAt("/listening");
-    expect(await screen.findByText(/not built yet/i)).toBeInTheDocument();
-    // Exact match: the stage badge reads exactly "Stage 5".
-    expect(await screen.findByText("Stage 5")).toBeInTheDocument();
+    expect(await screen.findByText("Available tests")).toBeInTheDocument();
+    expect(screen.getByText("Your previous attempts")).toBeInTheDocument();
+    expect(screen.queryByText(/not built yet/i)).not.toBeInTheDocument();
   });
 });
