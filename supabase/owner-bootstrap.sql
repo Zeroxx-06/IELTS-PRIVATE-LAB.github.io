@@ -46,7 +46,7 @@
 -- ===========================================================================
 
 -- ---------------------------------------------------------------------------
--- Owner bootstrap — replace YOUR_GOOGLE_EMAIL with your real Google email.
+--  Owner bootstrap — YOUR_GOOGLE_EMAIL
 -- ---------------------------------------------------------------------------
 INSERT INTO public.allowed_users (
   email,
@@ -55,7 +55,7 @@ INSERT INTO public.allowed_users (
   invited_at
 )
 VALUES (
-  lower(trim('YOUR_GOOGLE_EMAIL')),
+     lower(trim('YOUR_GOOGLE_EMAIL')),
   'owner',
   'active',
   now()
@@ -83,7 +83,7 @@ ORDER BY created_at ASC;
 --   invited_at
 -- )
 -- VALUES (
---   lower(trim('friend.google.email@example.com')),
+--     lower(trim('YOUR_GOOGLE_EMAIL')),
 --   'student',
 --   'invited',
 --   now()
