@@ -458,7 +458,9 @@ describe("AuthContext — the Stage 2 authentication state machine", () => {
       .toBe("ok");
     expect(authApi.signInWithOAuth).toHaveBeenCalledWith({
       provider: "google",
-      options: { redirectTo: window.location.origin },
+      options: {
+  redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}`,
+},
     });
   });
 
