@@ -12,6 +12,69 @@
 export function describeDataError(rawMessage: string): string {
   const message = rawMessage.toLowerCase();
 
+  // Stage 4 question bank: its tables/functions missing is a distinct,
+  // actionable case that the generic Stage 2 wording below would mislabel.
+  if (
+    message.includes("qb_") &&
+    (message.includes("does not exist") ||
+      message.includes("could not find the function"))
+  ) {
+    return (
+      "The question bank tables or functions are missing from the database. " +
+      "The Stage 4 migration has not been applied yet — run `supabase db push` " +
+      "(see docs/STAGE-4-QUESTION-BANK.md, \"Manual Supabase setup\"), then try again."
+    );
+  }
+  if (message.includes("only owner or admin accounts may read question bank")) {
+    return (
+      "Your account does not have the owner or admin role, so the question " +
+      "bank statistics are not available. Roles come from the private access " +
+      "list — ask the platform owner if you need content access."
+    );
+  }
+  if (message.includes("qb_questions_module_type_check")) {
+    return (
+      "This question type is not available for the selected module. Choose a " +
+      "combination the database supports and save again."
+    );
+  }
+  if (message.includes("qb_questions_content_shape_check")) {
+    return (
+      "The question structure is not valid for this question type. Fill in " +
+      "every required field of the selected type and save again."
+    );
+  }
+  if (message.includes("qb_passages_content_shape_check")) {
+    return (
+      "The passage structure is not valid. Give every paragraph a text and " +
+      "save again."
+    );
+  }
+  if (message.includes("does not take an answer key")) {
+    return (
+      "Writing and speaking content has no answer key, so one cannot be " +
+      "stored for it."
+    );
+  }
+  if (message.includes("cannot be published without its answer key")) {
+    return (
+      "This question has no answer key yet, so it cannot be published. Open " +
+      "the editor, complete the answer key, and publish again."
+    );
+  }
+  if (message.includes("answer key does not match")) {
+    return (
+      "The answer key does not match the structure required for this " +
+      "question type. Check the key and save again."
+    );
+  }
+  if (message.includes("the question for this answer key does not exist")) {
+    return (
+      "The question this answer key belongs to could not be found. Save the " +
+      "question first, then add its answer key."
+    );
+  }
+
   if (
     message.includes("could not find the function") ||
     (message.includes("relation") && message.includes("does not exist"))

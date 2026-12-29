@@ -3,5 +3,5 @@ import { UnderConstructionPage } from "../components/shared/UnderConstructionPag
 
 export default function MockExams() {
   usePageTitle("Mock Exams");
-  return <UnderConstructionPage moduleLabel="Mock Exams" stage={4} />;
+  return <UnderConstructionPage moduleLabel="Mock Exams" stage={9} />;
 }

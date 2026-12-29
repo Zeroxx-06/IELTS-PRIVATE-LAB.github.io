@@ -13,6 +13,11 @@ This is the complete beginner walkthrough. The coding agent has already created 
 > The Stage 3 walkthrough (features, tests, troubleshooting the
 > post-login connection issue) lives in
 > **[docs/STAGE-3-IMPLEMENTATION.md](docs/STAGE-3-IMPLEMENTATION.md)**.
+>
+> **Stage 4 adds ONE manual step:** applying the question-bank migration
+> (`supabase db push`). Everything else is automatic. The exact PowerShell
+> commands, the content walkthrough and the import/export format live in
+> **[docs/STAGE-4-QUESTION-BANK.md](docs/STAGE-4-QUESTION-BANK.md)**, §8-§11.
 
 ---
 

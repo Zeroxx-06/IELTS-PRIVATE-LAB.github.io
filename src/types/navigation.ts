@@ -13,7 +13,9 @@ import {
   LayoutDashboard,
   UserRound,
   SlidersHorizontal,
+  Database,
 } from "lucide-react";
+import type { UserRole } from "./auth";
 
 /** The stage that will build a module, or null when the module is live in Stage 1. */
 export type StageNumber = number | null;
@@ -26,6 +28,8 @@ export interface NavItem {
   /** Stage that builds this module — null means it exists now (Stage 1). */
   stage: StageNumber;
   description: string;
+  /** When set, only these allowlist roles see the item (Stage 4 admin area). */
+  roles?: UserRole[];
 }
 
 export interface NavSection {
@@ -58,6 +62,15 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: UserRound,
         stage: null,
         description: "Your account and personal details",
+      },
+      {
+        id: "question-bank",
+        label: "Question bank",
+        path: "/admin/question-bank",
+        icon: Database,
+        stage: null,
+        roles: ["owner", "admin"],
+        description: "Create and manage examination content",
       },
     ],
   },
@@ -102,7 +115,7 @@ export const NAV_SECTIONS: NavSection[] = [
         label: "Mock Exams",
         path: "/mock-exams",
         icon: ClipboardList,
-        stage: 4,
+        stage: 9,
         description: "Full timed mock examinations",
       },
     ],
@@ -173,7 +186,16 @@ export const NAV_SECTIONS: NavSection[] = [
 export const NAV_ITEMS: NavItem[] = NAV_SECTIONS.flatMap((section) => section.items);
 
 export function findNavItem(path: string): NavItem | undefined {
-  return NAV_ITEMS.find((item) => item.path === path);
+  const exact = NAV_ITEMS.find((item) => item.path === path);
+  if (exact) {
+    return exact;
+  }
+  // Detail pages (for example /admin/question-bank/<id>) inherit the
+  // breadcrumb and title of the closest matching navigation entry.
+  const prefixes = NAV_ITEMS.filter(
+    (item) => item.path !== "/" && path.startsWith(`${item.path}/`),
+  ).sort((a, b) => b.path.length - a.path.length);
+  return prefixes[0];
 }
 
 export function findSectionLabelForItem(path: string): string {
@@ -211,8 +233,9 @@ export const BUILD_STAGES: BuildStage[] = [
   },
   {
     stage: 4,
-    title: "Examination Engine",
-    description: "Timers, autosave, submission, protected scoring and results.",
+    title: "Question Bank & Content Management",
+    description:
+      "IELTS question bank database, owner/admin content management, publication workflow, versioning and import/export.",
   },
   {
     stage: 5,
@@ -236,9 +259,9 @@ export const BUILD_STAGES: BuildStage[] = [
   },
   {
     stage: 9,
-    title: "Vocabulary & Study Tools",
+    title: "Mock Exams & Study Tools",
     description:
-      "Flashcards, bookmarks, mistakes notebook and study planning.",
+      "Full timed mock examinations built on the question bank, plus flashcards, bookmarks and study planning.",
   },
   {
     stage: 10,

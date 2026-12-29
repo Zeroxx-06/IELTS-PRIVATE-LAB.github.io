@@ -10,7 +10,7 @@ import {
 } from "../ui/Card";
 
 /** The current stage of the platform — used to highlight the build plan. */
-const CURRENT_STAGE = 3;
+const CURRENT_STAGE = 4;
 
 /**
  * The real 13-stage build plan of the private platform. This is project
@@ -23,10 +23,10 @@ export function BuildPlanCard() {
       <CardHeader>
         <CardTitle>Build plan</CardTitle>
         <CardDescription>
-          All 13 milestones of the private platform. Stages 1-2 (foundation,
-          security, sign-in) are shipped, Stage 3 (dashboard and personal
-          data) is current, and every later module is pending and honestly
-          marked.
+          All 13 milestones of the private platform. Stages 1-3 (foundation,
+          security, dashboard and personal data) are shipped, Stage 4 (the
+          question bank and content management) is current, and every later
+          module is pending and honestly marked.
         </CardDescription>
       </CardHeader>
       <CardContent>

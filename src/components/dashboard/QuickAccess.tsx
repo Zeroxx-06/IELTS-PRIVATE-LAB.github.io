@@ -59,7 +59,7 @@ const QUICK_ACCESS_ITEMS: QuickAccessItem[] = [
     description: "A complete timed examination.",
     icon: ClipboardList,
     to: "/mock-exams",
-    stage: 4,
+    stage: 9,
   },
   {
     title: "Vocabulary",

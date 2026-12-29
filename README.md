@@ -2,11 +2,11 @@
 
 **Private — invitation only.** This is the owner's personal IELTS practice platform, built exclusively for the owner and personally approved friends. It is not a commercial product, and it is not affiliated with IELTS(tm) or Cambridge Assessment in any way. All practice content is original or properly licensed.
 
-**Current stage: Stage 3 — Student Dashboard, Profile & Learning Preferences.** This stage turns the authenticated workspace into a real personal dashboard: the greeting, avatar, IELTS test type and target band are read from Supabase, a dedicated profile page edits the fields the database permits (name and avatar only — never the role), a preferences page stores test type / target band / timezone in `public.user_preferences`, and every section without data yet (tests, results, activity) shows honest empty states. The private email allowlist (`allowed_users`), the native "Before User Created" auth hook, Row Level Security and Google-only sign-in from Stage 2 are unchanged.
+**Current stage: Stage 4 — IELTS Question Bank & Content Management.** This stage builds the content infrastructure the examination stages will run on: a normalized question bank (Academic + General Training × Listening/Reading/Writing/Speaking, 21 question types) with owner/admin-only management, a draft → published → archived workflow, immutable publish-time versioning, a protected answer-key table students can never read, database-side search/filtering/pagination and a validated JSON import/export. The private email allowlist (`allowed_users`), the native "Before User Created" auth hook, Row Level Security and Google-only sign-in from Stage 2, and the real dashboard/profile/preferences from Stage 3, are all unchanged.
 
 ## What is this?
 
-IELTS LAB is a private study and mock-examination workspace for IELTS Academic and General Training preparation. Stage 1 shipped the premium dark interface, the full navigation architecture, a reusable component library, and a live Supabase connectivity check. Stage 2 turned the app into a genuinely private platform: Google sign-in is real, and access is decided by the owner-managed database allowlist — enforced in PostgreSQL with Row Level Security, not just in the UI. Stage 3 made the signed-in area personal: a real dashboard (name, avatar, test type, target band, timezone — all from the database), a profile page, learning preferences and honest empty states wherever the examination modules have not been built yet.
+IELTS LAB is a private study and mock-examination workspace for IELTS Academic and General Training preparation. Stage 1 shipped the premium dark interface, the full navigation architecture, a reusable component library, and a live Supabase connectivity check. Stage 2 turned the app into a genuinely private platform: Google sign-in is real, and access is decided by the owner-managed database allowlist — enforced in PostgreSQL with Row Level Security, not just in the UI. Stage 3 made the signed-in area personal: a real dashboard (name, avatar, test type, target band, timezone — all from the database), a profile page, learning preferences and honest empty states wherever the examination modules have not been built yet. Stage 4 added the owner/admin question bank: creation, editing, publication, archiving and import/export of examination content, with correct answers stored in a separate, student-invisible table.
 
 ## Tech stack
 
@@ -32,8 +32,8 @@ IELTS LAB is a private study and mock-examination workspace for IELTS Academic a
 
 1. Install Node.js 24 LTS and verify with `node -v` (expect v24.x or v26.x).
 2. Copy `.env.example` to `.env.local` and fill in your Supabase **Project URL** and **Publishable key** (starts with `sb_publishable_`).
-3. Apply the Stage 2 migration with the Supabase CLI (all schema changes are version-controlled migrations — never hand-edited SQL):
-   `supabase login` → `supabase link --project-ref <ref>` → `supabase db push --dry-run` → `supabase db push`.
+3. Apply the migrations with the Supabase CLI (all schema changes are version-controlled migrations — never hand-edited SQL):
+   `supabase login` → `supabase link --project-ref <ref>` → `supabase db push --dry-run` → `supabase db push` (this applies the Stage 2 security migration AND the Stage 4 question bank migration in order).
 4. Enable the native **"Before User Created"** hook in the Supabase Dashboard
    (Authentication → Hooks → Postgres function `private.hook_before_user_created`) —
    this is what rejects unapproved sign-ups before an account is created.
@@ -68,13 +68,13 @@ If the environment variables are missing or invalid, the app shows a safe Setup 
 | --- | --- | --- |
 | 1 | Foundation (design system, layouts, routing, Supabase connection) | Shipped |
 | 2 | Database & Security (migrations, RLS, Google-only sign-in) | Shipped |
-| 3 | Dashboard & Personal Data (real dashboard, profile, preferences) | **Current** |
-| 4 | Examination Engine (timers, autosave, scoring, results) | Pending |
+| 3 | Dashboard & Personal Data (real dashboard, profile, preferences) | Shipped |
+| 4 | Question Bank & Content Management (question bank, owner/admin CMS, publication workflow, import/export) | **Current** |
 | 5 | Listening | Pending |
 | 6 | Reading | Pending |
 | 7 | Writing | Pending |
 | 8 | Speaking | Pending |
-| 9 | Vocabulary & Study Tools (flashcards, bookmarks, planner) | Pending |
+| 9 | Mock Exams & Study Tools (timers, scoring, flashcards, planner) | Pending |
 | 10 | Administration | Pending |
 | 11 | AI Features | Pending |
 | 12 | Master-Plan Milestone (defined in the master development plan) | Pending |
@@ -86,6 +86,7 @@ If the environment variables are missing or invalid, the app shows a safe Setup 
 - Authorization is enforced **in PostgreSQL**: the `allowed_users` allowlist is completely sealed for clients (no privileges, no RLS policies), every private table is protected by RLS that requires an approved, active member, and the native Supabase "Before User Created" auth hook rejects unapproved and suspended accounts before an account is created. A separate constructive trigger only creates profile/preferences rows and never grants anything.
 - Frontend route protection shapes the experience only — it is never the security boundary. Database protection relies on RLS and least-privilege grants.
 - Stage 3 adds no privileges: profile edits are limited by the database to `full_name`/`avatar_url` on the caller's own row, preferences edits to the three settings columns, and the role always comes from the sealed allowlist via `get_my_access()`. See **[docs/STAGE-3-IMPLEMENTATION.md](docs/STAGE-3-IMPLEMENTATION.md)**, §5.
+- Stage 4 protects the answer keys with a separate table (`public.qb_answers`) that has NO student RLS policy: students cannot read correct answers even by calling the REST API directly, cannot read drafts or version history, cannot create/edit/publish anything, and the management area additionally requires an active owner/admin role. See **[docs/STAGE-4-QUESTION-BANK.md](docs/STAGE-4-QUESTION-BANK.md)**, §6-§7.
 - `.env.local` (and `.env`) are Git-ignored and must never be committed or pushed. `.env.example` is the committed template and contains placeholders only.
 - Run `npm run scan:credentials` before every commit — it fails loudly if a real credential value appears in any file.
 - Full security architecture, known limitations and future hardening: **[docs/STAGE-2-SECURITY.md](docs/STAGE-2-SECURITY.md)**.
@@ -96,6 +97,7 @@ If the environment variables are missing or invalid, the app shows a safe Setup 
 - [docs/STAGE-2-SUPABASE-SETUP.md](docs/STAGE-2-SUPABASE-SETUP.md) — Stage 2 walkthrough (migration, owner bootstrap, Google provider, testing)
 - [docs/STAGE-2-SECURITY.md](docs/STAGE-2-SECURITY.md) — Stage 2 security architecture
 - [docs/STAGE-3-IMPLEMENTATION.md](docs/STAGE-3-IMPLEMENTATION.md) — Stage 3 walkthrough (dashboard, profile, preferences, tests, manual steps)
+- [docs/STAGE-4-QUESTION-BANK.md](docs/STAGE-4-QUESTION-BANK.md) — Stage 4 walkthrough (schema, editor, publication workflow, versioning, import/export, manual steps)
 - [docs/DATABASE.md](docs/DATABASE.md) — database objects reference
 - [supabase/tests/README.md](supabase/tests/README.md) — how to run the pgTAP RLS test suite
 - [docs/USER_GUIDE.md](docs/USER_GUIDE.md) — what users can do today

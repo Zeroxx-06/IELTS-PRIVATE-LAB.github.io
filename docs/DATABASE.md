@@ -1,18 +1,21 @@
 # DATABASE — IELTS LAB — PRIVATE EDITION
 
-> **Status: Stage 3 delivered.** The migration below is real and
-> version-controlled. Stage 3 added NO new tables, columns or policies —
-> the dashboard, profile and preferences features run on these existing
-> objects. Practice-stage tables (questions, attempts, results) arrive
-> with Stages 4–9 and will follow the same patterns.
+> **Status: Stage 4 delivered.** Two version-controlled migrations are
+> applied in order: Stage 2 (auth, allowlist, profiles, preferences) and
+> Stage 4 (the question bank). Stage 3 added NO schema — the dashboard,
+> profile and preferences features run on the Stage 2 objects. Practice
+> attempt/result tables arrive with Stages 5-9 and will follow the same
+> patterns.
 
 ## Where the schema lives
 
-- Migration: `supabase/migrations/20261228120000_private_auth_security.sql`
-  (single, ordered, re-runnable; applied with the Supabase CLI — review with
-  `supabase db push --dry-run`, apply with `supabase db push`; see
-  `docs/STAGE-2-SUPABASE-SETUP.md`, Step 2. Never applied by pasting into
-  the SQL Editor, which would bypass the version-controlled history).
+- Migrations (ordered, re-runnable; applied with the Supabase CLI — review
+  with `supabase db push --dry-run`, apply with `supabase db push`; see
+  `docs/STAGE-2-SUPABASE-SETUP.md`, Step 2 and
+  `docs/STAGE-4-QUESTION-BANK.md`, §10. Never applied by pasting into the
+  SQL Editor, which would bypass the version-controlled history):
+  - `supabase/migrations/20261228120000_private_auth_security.sql` (Stage 2)
+  - `supabase/migrations/20261229120000_stage4_question_bank.sql` (Stage 4)
 - Owner bootstrap: `supabase/owner-bootstrap.sql` (adds the owner's Google
   email to the allowlist — placeholder included, never a real address; a
   pure DATA change, not a migration).
@@ -85,6 +88,39 @@ The client mirrors the CHECK constraints in
 `src/utils/preferences.ts` and `validatePreferenceValues()`; the database
 remains the authoritative enforcement.
 
+## Tables (Stage 4 — the question bank)
+
+Full column-by-column reference: `docs/STAGE-4-QUESTION-BANK.md`, §1.
+Summary:
+
+| Table | Purpose | Client access |
+| --- | --- | --- |
+| `public.qb_passages` | Shared Reading/Listening passage content (labelled paragraphs or plain text). | owner/admin: manage; students: SELECT published only |
+| `public.qb_passage_versions` | Immutable publish-time passage snapshots. | owner/admin: SELECT; nobody writes (SECURITY DEFINER trigger only) |
+| `public.qb_question_groups` | Instruction groups ("Questions 1-5"); student visibility derived from referenced published questions. | owner/admin: manage; students: SELECT derived |
+| `public.qb_questions` | Question records: metadata columns + CHECK-guarded type-specific `content` JSONB + generated `search_text` for database-side search. | owner/admin: INSERT drafts / UPDATE / DELETE drafts only; students: SELECT published only |
+| `public.qb_question_versions` | Immutable publish-time question snapshots INCLUDING the answer key. | owner/admin: SELECT; nobody writes |
+| `public.qb_answers` | **PROTECTED answer keys + explanations** (one row per question). | owner/admin: full CRUD; students: NO policy — zero rows, always |
+
+Stage 4 constraints worth knowing:
+
+- `qb_questions_module_type_check` — only legal module/type combinations.
+- `qb_questions_content_shape_check` (+ the passage/answer equivalents) —
+  an invalid structure is rejected by the DATABASE, not just the UI.
+- `status` is NOT insertable: every record starts as a draft.
+- `test_type`/`module`/`question_type` are NOT updatable: type identity is
+  fixed after creation.
+- DELETE is allowed for drafts only (`..._delete_draft` policies).
+- `private.is_content_manager()` — new SECURITY DEFINER RLS helper: true
+  only for ACTIVE owner/admin allowlist entries (JWT email only).
+- `public.qb_bank_stats()` — SECURITY DEFINER RPC returning the real
+  overview counts; raises an exception for anyone who is not an active
+  owner/admin.
+- `trg_qb_questions_versioning` / `trg_qb_passages_versioning` — SECURITY
+  DEFINER triggers that version publications and keep history immutable;
+  the question trigger also REFUSES to publish a listening/reading
+  question without its answer key.
+
 ## Functions, triggers and policies
 
 - `private.hook_before_user_created(event jsonb)` — the body of Supabase's
@@ -129,11 +165,12 @@ requires ownership (`auth.uid()`) AND active approval. Full rationale:
 
 ## What later stages will add
 
-- Stage 4+: examination, attempt and result tables for real statistics —
-  each new table ships with RLS, least-privilege grants and pgTAP tests
-  from day one. The dashboard's empty states (progress, recent activity)
-  are designed to be filled by those tables.
-- Stages 5–9: practice/question/attempt/result tables — each new table
-  ships with RLS, least-privilege grants and pgTAP tests from day one.
-- Storage buckets (writing uploads, speaking recordings) with private
-  policies arrive with the stages that need them.
+- Stages 5-9: the examination experience on top of the Stage 4 bank —
+  attempts, timing, scoring and result tables that reference
+  `(question_id, version)`; each new table ships with RLS,
+  least-privilege grants and pgTAP tests from day one. The dashboard's
+  empty states (progress, recent activity) are designed to be filled by
+  those tables.
+- Storage buckets (listening audio, writing uploads, speaking recordings)
+  with private policies arrive with the stages that need them; Stage 4
+  content already carries `audio_ref`/`visual_ref` string placeholders.

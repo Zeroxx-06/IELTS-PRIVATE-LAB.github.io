@@ -1,0 +1,60 @@
+{
+  "format": "ielts-lab-question-bank",
+  "version": 1,
+  "items": [
+    {
+      "title": "TFNG — coffee history",
+      "test_type": "academic",
+      "module": "reading",
+      "question_type": "tfng",
+      "section_number": 1,
+      "instructions": "Do the following statements agree with the information given in the passage?",
+      "content": { "statement": "Coffee was first grown in Brazil." },
+      "answer": { "value": "TRUE" },
+      "explanation": "Stated directly in paragraph A.",
+      "difficulty": "easy",
+      "passage": {
+        "title": "Coffee history",
+        "module": "reading",
+        "test_type": "academic",
+        "content": {
+          "paragraphs": [
+            { "label": "A", "text": "Coffee has a long and well-documented history." },
+            { "label": "B", "text": "Brazil later became the largest producer in the world." }
+          ]
+        }
+      }
+    },
+    {
+      "title": "GT Task 1 — landlord letter",
+      "test_type": "general_training",
+      "module": "writing",
+      "question_type": "writing_task_1",
+      "instructions": "You should spend about 20 minutes on this task.",
+      "content": {
+        "prompt": "Write a letter to your landlord about a broken heater. In your letter: explain the problem, say how it affects you, and suggest a solution.",
+        "letter_register": "formal",
+        "min_words": 150,
+        "suggested_minutes": 20
+      },
+      "difficulty": "medium"
+    },
+    {
+      "title": "Speaking Part 2 — a place you like",
+      "test_type": "academic",
+      "module": "speaking",
+      "question_type": "speaking_part_2",
+      "content": {
+        "topic": "Places",
+        "cue_card": {
+          "title": "Describe a place you like to visit.",
+          "points": ["Where it is", "How often you go there", "What you do there", "Why you like it"]
+        },
+        "preparation_seconds": 60,
+        "speaking_seconds": 120,
+        "follow_ups": ["Why do people like visiting different places?"]
+      },
+      "difficulty": "medium"
+    }
+  ]
+}

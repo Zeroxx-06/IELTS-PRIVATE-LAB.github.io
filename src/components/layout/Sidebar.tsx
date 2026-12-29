@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { NAV_SECTIONS } from "../../types/navigation";
 import { cn } from "../../utils/cn";
+import { useAuth } from "../../auth/AuthContext";
 import { Badge } from "../ui/Badge";
 import { Input } from "../ui/Input";
 import { Logo } from "../ui/Logo";
@@ -38,12 +39,18 @@ export function Sidebar({
   onNavigate,
 }: SidebarProps) {
   const [query, setQuery] = useState("");
+  const { role } = useAuth();
   const isRail = variant === "rail";
   const trimmedQuery = query.trim().toLowerCase();
   const matches = (label: string) =>
     trimmedQuery === "" || label.toLowerCase().includes(trimmedQuery);
+  /** Role-aware visibility: items with `roles` show only for those roles. */
+  const roleAllows = (roles: typeof NAV_SECTIONS[number]["items"][number]["roles"]) =>
+    roles === undefined || (role !== null && roles.includes(role));
   const anyMatch = NAV_SECTIONS.some((section) =>
-    section.items.some((item) => matches(item.label)),
+    section.items.some(
+      (item) => roleAllows(item.roles) && matches(item.label),
+    ),
   );
 
   const linkClasses = ({
@@ -123,8 +130,8 @@ export function Sidebar({
         className="min-h-0 flex-1 overflow-y-auto px-3 pb-4"
       >
         {NAV_SECTIONS.map((section) => {
-          const visibleItems = section.items.filter((item) =>
-            matches(item.label),
+          const visibleItems = section.items.filter(
+            (item) => roleAllows(item.roles) && matches(item.label),
           );
           if (visibleItems.length === 0) {
             return null;
@@ -245,7 +252,7 @@ export function Sidebar({
               </span>
             </div>
             <p className="pt-2 text-[11px] text-text-muted">
-              Private Edition — Stage 3
+              Private Edition — Stage 4
             </p>
           </>
         )}

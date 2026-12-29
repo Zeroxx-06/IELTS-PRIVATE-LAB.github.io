@@ -1,6 +1,6 @@
 # SECURITY — IELTS LAB — PRIVATE EDITION
 
-> **Status: Stage 3 delivered.** The full architecture (authentication flow, allowlist, RLS policies, trigger behavior, secret rules, known limitations) lives in **[docs/STAGE-2-SECURITY.md](docs/STAGE-2-SECURITY.md)**. Stage 3's additions are documented in **[docs/STAGE-3-IMPLEMENTATION.md](docs/STAGE-3-IMPLEMENTATION.md)**, §5. The rules below remain active and binding.
+> **Status: Stage 4 delivered.** The full architecture (authentication flow, allowlist, RLS policies, trigger behavior, secret rules, known limitations) lives in **[docs/STAGE-2-SECURITY.md](docs/STAGE-2-SECURITY.md)**. Stage 3's additions are documented in **[docs/STAGE-3-IMPLEMENTATION.md](docs/STAGE-3-IMPLEMENTATION.md)**, §5, and Stage 4's in **[docs/STAGE-4-QUESTION-BANK.md](docs/STAGE-4-QUESTION-BANK.md)**, §6-§7. The rules below remain active and binding.
 
 ## Key handling (active since Stage 1, unchanged)
 
@@ -24,3 +24,13 @@ Legacy JWT-style anon keys (`eyJ...`) are not used in this project at all — th
 - **Role resolution** still comes exclusively from the Stage 2 `get_my_access()` RPC held in `AuthContext`. Nothing is read from localStorage or client-controlled forms, and students never see owner-only functionality (Stage 10 builds the real admin area; Settings only says it does not exist yet).
 - **Error surfaces** (`src/auth/authErrors.ts`, `src/lib/data/errors.ts`) translate PostgREST failures into safe, actionable messages without exposing tokens or configuration values; unknown messages pass through trimmed because PostgREST messages contain no credentials — nothing is silently hidden.
 - A student still cannot read another member's profile, change another member's preferences, change their own role, read the allowlist, or bypass protected routes: every one of those is refused by RLS independent of the UI.
+
+## Stage 4 additions (delivered)
+
+- **Correct answers are a separate, sealed-to-students table.** `public.qb_answers` (and the answer-bearing `qb_question_versions` history) have NO student RLS policy at all: a student calling the REST API directly receives zero rows — this is tested by pgTAP, independent of the React interface.
+- **Students are read-only consumers of published content.** They can SELECT published questions/passages (and groups derived from published usage); they cannot INSERT, UPDATE or DELETE anything, cannot read drafts or archived content, and cannot call `qb_bank_stats()`.
+- **The management gate is database-defined.** The new `private.is_content_manager()` SECURITY DEFINER helper (pinned `search_path`, fully qualified names) resolves the JWT email against the sealed allowlist and is true only for ACTIVE `owner`/`admin` entries. The React `RequireRole` gate shapes the experience only; it is never the boundary.
+- **Publication cannot be forged.** `status` is not in the INSERT column grant (records are born drafts), the versioning trigger refuses publishing a listening/reading question without its answer key, publishing/editing writes immutable snapshots through a SECURITY DEFINER trigger, and DELETE is restricted to drafts by policy.
+- **Structure is enforced server-side.** CHECK constraints (`qb_questions_content_shape_check`, module/type, passage and answer equivalents) plus the `qb_validate_answer` trigger reject invalid question bodies and mismatched answer keys even if a compromised client tried to write them. No SECURITY DEFINER function trusts client input; every one pins `search_path` and uses fully qualified names.
+- **Import/export respects authorization.** Export (including answer keys) is owner/admin-only by RLS and labelled as sensitive in the UI; import creates drafts only, validates every item, and reports duplicates before anything is saved.
+- No storage bucket was created in this stage; media are inert string references until the stages that render them introduce a private bucket with RLS-backed policies.

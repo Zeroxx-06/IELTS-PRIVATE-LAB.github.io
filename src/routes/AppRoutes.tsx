@@ -2,19 +2,22 @@ import { Suspense, lazy, useEffect } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { AppShell } from "../layouts/AppShell";
 import { ProtectedRoute } from "../auth/ProtectedRoute";
+import { RequireRole } from "../auth/RequireRole";
+import { CONTENT_MANAGER_ROLES } from "../lib/question-bank/constants";
 import { AccessDeniedPage } from "../pages/AccessDenied";
 import { Spinner } from "../components/ui/Spinner";
 import { ToastProvider } from "../components/ui/Toast";
 
 /*
- * STAGE 3 ROUTING:
+ * STAGE 4 ROUTING:
  * - /login and /access-denied are the only public routes.
  * - Everything else lives behind <ProtectedRoute>, which requires a signed-in
- *   session that the database allowlist approves. Stage 3 adds the dedicated
- *   profile (/profile) and learning-preferences (/preferences) pages. This
- *   gate shapes the user experience; the authoritative enforcement is Row
- *   Level Security in PostgreSQL (see
- *   supabase/migrations/20261228120000_private_auth_security.sql).
+ *   session that the database allowlist approves.
+ * - The /admin/question-bank area additionally requires the owner or admin
+ *   role (<RequireRole>). That gate shapes the user experience only: Row
+ *   Level Security in PostgreSQL is the real boundary — students cannot read
+ *   drafts or answer keys even by calling the API directly (see
+ *   supabase/migrations/20261229120000_stage4_question_bank.sql).
  */
 
 const Overview = lazy(() => import("../pages/Overview"));
@@ -32,6 +35,12 @@ const Progress = lazy(() => import("../pages/Progress"));
 const Settings = lazy(() => import("../pages/Settings"));
 const Login = lazy(() => import("../pages/Login"));
 const NotFound = lazy(() => import("../pages/NotFound"));
+
+// Stage 4 — owner/admin content management area.
+const QuestionBank = lazy(() => import("../pages/admin/QuestionBankPage"));
+const QuestionEditor = lazy(() => import("../pages/admin/QuestionEditorPage"));
+const QuestionDetail = lazy(() => import("../pages/admin/QuestionDetailPage"));
+const Passages = lazy(() => import("../pages/admin/PassagesPage"));
 
 /*
  * AccessDenied is rendered by ProtectedRoute for refused sessions, so it is
@@ -86,6 +95,49 @@ export function AppRoutes() {
             <Route path="/bookmarks" element={<Bookmarks />} />
             <Route path="/progress" element={<Progress />} />
             <Route path="/settings" element={<Settings />} />
+
+            {/* Stage 4 — owner/admin question bank management */}
+            <Route
+              path="/admin/question-bank"
+              element={
+                <RequireRole roles={CONTENT_MANAGER_ROLES}>
+                  <QuestionBank />
+                </RequireRole>
+              }
+            />
+            <Route
+              path="/admin/question-bank/new"
+              element={
+                <RequireRole roles={CONTENT_MANAGER_ROLES}>
+                  <QuestionEditor />
+                </RequireRole>
+              }
+            />
+            <Route
+              path="/admin/question-bank/passages"
+              element={
+                <RequireRole roles={CONTENT_MANAGER_ROLES}>
+                  <Passages />
+                </RequireRole>
+              }
+            />
+            <Route
+              path="/admin/question-bank/:id"
+              element={
+                <RequireRole roles={CONTENT_MANAGER_ROLES}>
+                  <QuestionDetail />
+                </RequireRole>
+              }
+            />
+            <Route
+              path="/admin/question-bank/:id/edit"
+              element={
+                <RequireRole roles={CONTENT_MANAGER_ROLES}>
+                  <QuestionEditor />
+                </RequireRole>
+              }
+            />
+
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>

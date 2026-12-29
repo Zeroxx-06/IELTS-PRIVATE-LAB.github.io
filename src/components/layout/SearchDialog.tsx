@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { NAV_ITEMS } from "../../types/navigation";
+import { useAuth } from "../../auth/AuthContext";
 import { Badge } from "../ui/Badge";
 import { Input } from "../ui/Input";
 import { Modal } from "../ui/Modal";
@@ -18,6 +19,7 @@ export interface SearchDialogProps {
 export function SearchDialog({ open, onClose }: SearchDialogProps) {
   const [query, setQuery] = useState("");
   const navigate = useNavigate();
+  const { role } = useAuth();
 
   useEffect(() => {
     if (open) {
@@ -28,9 +30,11 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
   const trimmed = query.trim().toLowerCase();
   const results = NAV_ITEMS.filter(
     (item) =>
-      trimmed === "" ||
-      item.label.toLowerCase().includes(trimmed) ||
-      item.description.toLowerCase().includes(trimmed),
+      (item.roles === undefined ||
+        (role !== null && item.roles.includes(role))) &&
+      (trimmed === "" ||
+        item.label.toLowerCase().includes(trimmed) ||
+        item.description.toLowerCase().includes(trimmed)),
   );
 
   return (
