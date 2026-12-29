@@ -20,6 +20,13 @@ vi.mock("../auth/AuthContext", () => ({
   useAuth: () => mockState.value,
 }));
 
+// Stage 3: the dashboard reads learning preferences on mount — mock the
+// data module so routing smoke tests never touch the network layer.
+vi.mock("../lib/data/preferences", () => ({
+  fetchMyPreferences: vi.fn().mockResolvedValue({ kind: "missing" }),
+  saveMyPreferences: vi.fn(),
+}));
+
 const authorizedValue = (): AuthContextValue => ({
   status: "authorized",
   session: null,
@@ -88,12 +95,53 @@ afterEach(() => {
 });
 
 describe("routing smoke tests", () => {
-  it("/ lands on the dashboard welcome for an approved member", async () => {
+  it("/ lands on the personalized dashboard for an approved member", async () => {
     renderAt("/");
-    const welcome = await screen.findByText(
-      "Make every practice session count.",
-    );
-    expect(welcome).toBeInTheDocument();
+    // The greeting contains the real profile's first name; the exact
+    // time-of-day prefix varies with the clock, so it is matched loosely.
+    const greeting = await screen.findByText(/, Lab\.$/);
+    expect(greeting).toBeInTheDocument();
+    expect(
+      screen.getByText(/your private ielts preparation workspace/i),
+    ).toBeInTheDocument();
+  });
+
+  it("/profile renders the dedicated profile page", async () => {
+    renderAt("/profile");
+    expect(
+      await screen.findByRole("heading", { name: "My profile" }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText("owner@example.com")).toBeInTheDocument();
+  });
+
+  it("/preferences renders the learning preferences page", async () => {
+    renderAt("/preferences");
+    expect(
+      await screen.findByRole("heading", {
+        name: "Learning preferences",
+        level: 1,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByLabelText(/IELTS test type/i),
+    ).toBeInTheDocument();
+  });
+
+  it("/settings renders the tabbed settings page", async () => {
+    renderAt("/settings");
+    expect(
+      await screen.findByRole("heading", { name: "Settings" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("tab", { name: "Preferences" }),
+    ).toBeInTheDocument();
+  });
+
+  it("/progress shows the honest no-tests empty state", async () => {
+    renderAt("/progress");
+    expect(
+      await screen.findByText("No completed tests yet"),
+    ).toBeInTheDocument();
   });
 
   it("/login renders the Google button and contains no password input", async () => {
@@ -111,7 +159,7 @@ describe("routing smoke tests", () => {
     mockState.value = unauthenticatedValue();
     renderAt("/");
     expect(await screen.findByRole("button", { name: /continue with google/i })).toBeInTheDocument();
-    expect(screen.queryByText("Make every practice session count.")).not.toBeInTheDocument();
+    expect(screen.queryByText(/, Lab\.$/)).not.toBeInTheDocument();
   });
 
   it("a refused visitor sees the access-denied page, never the app", async () => {

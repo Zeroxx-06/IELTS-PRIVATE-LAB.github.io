@@ -1,12 +1,18 @@
-# IELTS LAB — PRIVATE EDITION · Stage 1 Setup (Windows PowerShell)
+# IELTS LAB — PRIVATE EDITION · Setup (Windows PowerShell)
 
-This is the complete beginner walkthrough for **Stage 1 — Foundation**. The coding agent has already created all files, installed dependencies, and run the tests; you only do the account setup, keys, and verification. Perform the steps in order and do not skip ahead.
+This is the complete beginner walkthrough. The coding agent has already created all files, installed dependencies, and run the tests; you only do the account setup, keys, and verification. Perform the steps in order and do not skip ahead.
 
 > **Already past Stage 1?** Stage 2 (database, owner bootstrap, Google
 > provider and first sign-in test) has its own walkthrough:
 > **[docs/STAGE-2-SUPABASE-SETUP.md](docs/STAGE-2-SUPABASE-SETUP.md)**.
-
-Sections for Stage 3 and later stages will be added when those stages are requested.
+>
+> **Stage 3 needs no new setup.** The dashboard, profile and preferences
+> pages run on the tables Stage 2 already created — no new migration, no
+> new environment variable. Sign in with an approved account and open
+> **Preferences** to save your test type, target band and timezone.
+> The Stage 3 walkthrough (features, tests, troubleshooting the
+> post-login connection issue) lives in
+> **[docs/STAGE-3-IMPLEMENTATION.md](docs/STAGE-3-IMPLEMENTATION.md)**.
 
 ---
 

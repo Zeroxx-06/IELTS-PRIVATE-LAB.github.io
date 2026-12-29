@@ -7,15 +7,19 @@ import { Spinner } from "../components/ui/Spinner";
 import { ToastProvider } from "../components/ui/Toast";
 
 /*
- * STAGE 2 ROUTING:
+ * STAGE 3 ROUTING:
  * - /login and /access-denied are the only public routes.
  * - Everything else lives behind <ProtectedRoute>, which requires a signed-in
- *   session that the database allowlist approves. This gate shapes the user
- *   experience; the authoritative enforcement is Row Level Security in
- *   PostgreSQL (see supabase/migrations/20261228120000_private_auth_security.sql).
+ *   session that the database allowlist approves. Stage 3 adds the dedicated
+ *   profile (/profile) and learning-preferences (/preferences) pages. This
+ *   gate shapes the user experience; the authoritative enforcement is Row
+ *   Level Security in PostgreSQL (see
+ *   supabase/migrations/20261228120000_private_auth_security.sql).
  */
 
 const Overview = lazy(() => import("../pages/Overview"));
+const Profile = lazy(() => import("../pages/Profile"));
+const Preferences = lazy(() => import("../pages/Preferences"));
 const Listening = lazy(() => import("../pages/Listening"));
 const Reading = lazy(() => import("../pages/Reading"));
 const Writing = lazy(() => import("../pages/Writing"));
@@ -70,6 +74,8 @@ export function AppRoutes() {
             }
           >
             <Route path="/" element={<Overview />} />
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/preferences" element={<Preferences />} />
             <Route path="/listening" element={<Listening />} />
             <Route path="/reading" element={<Reading />} />
             <Route path="/writing" element={<Writing />} />

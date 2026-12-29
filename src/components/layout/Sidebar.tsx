@@ -245,7 +245,7 @@ export function Sidebar({
               </span>
             </div>
             <p className="pt-2 text-[11px] text-text-muted">
-              Private Edition — Stage 1
+              Private Edition — Stage 3
             </p>
           </>
         )}

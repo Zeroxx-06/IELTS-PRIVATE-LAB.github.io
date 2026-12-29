@@ -11,6 +11,8 @@ import {
   TrendingUp,
   Settings,
   LayoutDashboard,
+  UserRound,
+  SlidersHorizontal,
 } from "lucide-react";
 
 /** The stage that will build a module, or null when the module is live in Stage 1. */
@@ -48,6 +50,14 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: LayoutDashboard,
         stage: null,
         description: "Your private workspace overview",
+      },
+      {
+        id: "profile",
+        label: "My profile",
+        path: "/profile",
+        icon: UserRound,
+        stage: null,
+        description: "Your account and personal details",
       },
     ],
   },
@@ -136,15 +146,23 @@ export const NAV_SECTIONS: NavSection[] = [
         label: "Progress",
         path: "/progress",
         icon: TrendingUp,
-        stage: 3,
-        description: "Scores, trends and analytics",
+        stage: null,
+        description: "Your examination history and trends",
+      },
+      {
+        id: "preferences",
+        label: "Preferences",
+        path: "/preferences",
+        icon: SlidersHorizontal,
+        stage: null,
+        description: "Test type, target band and timezone",
       },
       {
         id: "settings",
         label: "Settings",
         path: "/settings",
         icon: Settings,
-        stage: 3,
+        stage: null,
         description: "Account and app settings",
       },
     ],
@@ -189,7 +207,7 @@ export const BUILD_STAGES: BuildStage[] = [
     stage: 3,
     title: "Dashboard & Personal Data",
     description:
-      "Real student statistics and personal settings replace the demonstration values.",
+      "Real student dashboard, profile management and learning preferences on the existing database tables.",
   },
   {
     stage: 4,

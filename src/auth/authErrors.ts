@@ -30,13 +30,42 @@ export function describeAuthError(rawMessage: string): string {
   }
   if (
     message.includes("invalid api key") ||
-    message.includes("invalid key") ||
-    message.includes("jwt")
+    message.includes("invalid key")
   ) {
     return (
       "The Supabase project rejected the configured key. Verify " +
       "VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in .env.local " +
       "(the key must start with sb_publishable_), then restart the dev server."
+    );
+  }
+  if (
+    message.includes("jwt expired") ||
+    message.includes("token expired") ||
+    message.includes("session expired") ||
+    message.includes("invalid claim")
+  ) {
+    return (
+      "Your session has expired. Sign in again to continue — your data is " +
+      "safe and nothing was lost."
+    );
+  }
+  if (
+    message.includes("could not find the function") ||
+    (message.includes("relation") && message.includes("does not exist"))
+  ) {
+    return (
+      "The database is missing this application's tables or functions. The " +
+      "Stage 2 migration has not been applied to the Supabase project yet — " +
+      "run `supabase db push` (see docs/STAGE-2-SUPABASE-SETUP.md, Step 2), " +
+      "then try again."
+    );
+  }
+  if (message.includes("permission denied")) {
+    return (
+      "The database refused this request because required permissions are " +
+      "missing. The Stage 2 migration is probably incomplete — compare " +
+      "`supabase migration list` with the files in supabase/migrations and " +
+      "re-run `supabase db push` if anything is pending."
     );
   }
   if (message.includes("provider") && message.includes("not enabled")) {

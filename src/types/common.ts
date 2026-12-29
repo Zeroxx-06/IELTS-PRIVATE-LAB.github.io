@@ -1,12 +1,12 @@
 /** Shared constants and small types used across pages and components. */
 
 /**
- * Shown wherever demonstration values are displayed instead of real
- * student data. Nothing in Stage 1 may present fake statistics as real
- * saved records.
+ * Shown wherever demonstration values are displayed instead of real,
+ * saved student data. Nothing in this app may present fake statistics as
+ * real saved records.
  */
 export const DEMO_DATA_NOTE =
-  "Demonstration values only — real student records and statistics arrive in Stage 3.";
+  "Demonstration values only — this is not real, saved student data.";
 
 export interface PageMeta {
   title: string;

@@ -2,11 +2,11 @@
 
 **Private — invitation only.** This is the owner's personal IELTS practice platform, built exclusively for the owner and personally approved friends. It is not a commercial product, and it is not affiliated with IELTS(tm) or Cambridge Assessment in any way. All practice content is original or properly licensed.
 
-**Current stage: Stage 2 — Database, Google Authentication & Security.** This stage adds the private email allowlist (`allowed_users`), user profiles and preferences tables, the native Supabase "Before User Created" auth hook as the sign-up gate, Row Level Security on every table, real Google-only sign-in with database-backed authorization, protected routes, an honest access-denied state and working sign-out. Practice features arrive in later stages.
+**Current stage: Stage 3 — Student Dashboard, Profile & Learning Preferences.** This stage turns the authenticated workspace into a real personal dashboard: the greeting, avatar, IELTS test type and target band are read from Supabase, a dedicated profile page edits the fields the database permits (name and avatar only — never the role), a preferences page stores test type / target band / timezone in `public.user_preferences`, and every section without data yet (tests, results, activity) shows honest empty states. The private email allowlist (`allowed_users`), the native "Before User Created" auth hook, Row Level Security and Google-only sign-in from Stage 2 are unchanged.
 
 ## What is this?
 
-IELTS LAB is a private study and mock-examination workspace for IELTS Academic and General Training preparation. Stage 1 shipped the premium dark interface, the full navigation architecture, a reusable component library, and a live Supabase connectivity check. Stage 2 turned the app into a genuinely private platform: Google sign-in is real, and access is decided by the owner-managed database allowlist — enforced in PostgreSQL with Row Level Security, not just in the UI. Wherever a module is not built yet, the app says so honestly and shows the stage that will build it.
+IELTS LAB is a private study and mock-examination workspace for IELTS Academic and General Training preparation. Stage 1 shipped the premium dark interface, the full navigation architecture, a reusable component library, and a live Supabase connectivity check. Stage 2 turned the app into a genuinely private platform: Google sign-in is real, and access is decided by the owner-managed database allowlist — enforced in PostgreSQL with Row Level Security, not just in the UI. Stage 3 made the signed-in area personal: a real dashboard (name, avatar, test type, target band, timezone — all from the database), a profile page, learning preferences and honest empty states wherever the examination modules have not been built yet.
 
 ## Tech stack
 
@@ -28,7 +28,7 @@ IELTS LAB is a private study and mock-examination workspace for IELTS Academic a
 - npm 11 or newer (bundled with Node 24).
 - A free Supabase project (created during setup — see docs/SETUP.md, Step 3).
 
-## Quick start (Stage 2 — first-time setup)
+## Quick start (Stage 3 — first-time setup)
 
 1. Install Node.js 24 LTS and verify with `node -v` (expect v24.x or v26.x).
 2. Copy `.env.example` to `.env.local` and fill in your Supabase **Project URL** and **Publishable key** (starts with `sb_publishable_`).
@@ -44,6 +44,8 @@ IELTS LAB is a private study and mock-examination workspace for IELTS Academic a
    testing an approved and an unapproved account, is in
    **[docs/STAGE-2-SUPABASE-SETUP.md](docs/STAGE-2-SUPABASE-SETUP.md)**.
 7. `npm install`, then `npm run dev`, then open http://localhost:5173.
+8. Sign in with an approved Google account, open **Preferences** and save
+   your test type, target band and timezone — the dashboard adapts to them.
 
 If the environment variables are missing or invalid, the app shows a safe Setup page listing the variable names (never values) instead of crashing — fix `.env.local` and press "Check again".
 
@@ -65,8 +67,8 @@ If the environment variables are missing or invalid, the app shows a safe Setup 
 | Stage | Title | Status |
 | --- | --- | --- |
 | 1 | Foundation (design system, layouts, routing, Supabase connection) | Shipped |
-| 2 | Database & Security (migrations, RLS, Google-only sign-in) | **Current** |
-| 3 | Dashboard & Personal Data (real statistics, settings) | Pending |
+| 2 | Database & Security (migrations, RLS, Google-only sign-in) | Shipped |
+| 3 | Dashboard & Personal Data (real dashboard, profile, preferences) | **Current** |
 | 4 | Examination Engine (timers, autosave, scoring, results) | Pending |
 | 5 | Listening | Pending |
 | 6 | Reading | Pending |
@@ -83,6 +85,7 @@ If the environment variables are missing or invalid, the app shows a safe Setup 
 - The browser uses **only** the current-format publishable key (`sb_publishable_...`) via `VITE_SUPABASE_PUBLISHABLE_KEY`. Private secret keys (`sb_secret_...`) and legacy JWT-style keys (`eyJ...`) are rejected by validation and never belong in frontend code.
 - Authorization is enforced **in PostgreSQL**: the `allowed_users` allowlist is completely sealed for clients (no privileges, no RLS policies), every private table is protected by RLS that requires an approved, active member, and the native Supabase "Before User Created" auth hook rejects unapproved and suspended accounts before an account is created. A separate constructive trigger only creates profile/preferences rows and never grants anything.
 - Frontend route protection shapes the experience only — it is never the security boundary. Database protection relies on RLS and least-privilege grants.
+- Stage 3 adds no privileges: profile edits are limited by the database to `full_name`/`avatar_url` on the caller's own row, preferences edits to the three settings columns, and the role always comes from the sealed allowlist via `get_my_access()`. See **[docs/STAGE-3-IMPLEMENTATION.md](docs/STAGE-3-IMPLEMENTATION.md)**, §5.
 - `.env.local` (and `.env`) are Git-ignored and must never be committed or pushed. `.env.example` is the committed template and contains placeholders only.
 - Run `npm run scan:credentials` before every commit — it fails loudly if a real credential value appears in any file.
 - Full security architecture, known limitations and future hardening: **[docs/STAGE-2-SECURITY.md](docs/STAGE-2-SECURITY.md)**.
@@ -92,9 +95,10 @@ If the environment variables are missing or invalid, the app shows a safe Setup 
 - [docs/SETUP.md](docs/SETUP.md) — Stage 1 walkthrough (Node, Supabase project, environment)
 - [docs/STAGE-2-SUPABASE-SETUP.md](docs/STAGE-2-SUPABASE-SETUP.md) — Stage 2 walkthrough (migration, owner bootstrap, Google provider, testing)
 - [docs/STAGE-2-SECURITY.md](docs/STAGE-2-SECURITY.md) — Stage 2 security architecture
+- [docs/STAGE-3-IMPLEMENTATION.md](docs/STAGE-3-IMPLEMENTATION.md) — Stage 3 walkthrough (dashboard, profile, preferences, tests, manual steps)
 - [docs/DATABASE.md](docs/DATABASE.md) — database objects reference
 - [supabase/tests/README.md](supabase/tests/README.md) — how to run the pgTAP RLS test suite
-- [docs/USER_GUIDE.md](docs/USER_GUIDE.md) — completed from Stage 3 onward
+- [docs/USER_GUIDE.md](docs/USER_GUIDE.md) — what users can do today
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) — completed in Stage 13
 
 ## Stage 1 design decision (documented)

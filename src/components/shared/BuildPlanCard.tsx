@@ -9,10 +9,13 @@ import {
   CardTitle,
 } from "../ui/Card";
 
+/** The current stage of the platform — used to highlight the build plan. */
+const CURRENT_STAGE = 3;
+
 /**
  * The real 13-stage build plan of the private platform. This is project
- * information, not feature data: Stage 1 is current, all others are
- * pending and clearly marked.
+ * information, not feature data: Stage 3 is current, earlier stages are
+ * shipped and later stages are pending and clearly marked.
  */
 export function BuildPlanCard() {
   return (
@@ -20,14 +23,17 @@ export function BuildPlanCard() {
       <CardHeader>
         <CardTitle>Build plan</CardTitle>
         <CardDescription>
-          All 13 milestones of the private platform. Stage 1 (Foundation) is
-          current; every later module is pending and honestly marked.
+          All 13 milestones of the private platform. Stages 1-2 (foundation,
+          security, sign-in) are shipped, Stage 3 (dashboard and personal
+          data) is current, and every later module is pending and honestly
+          marked.
         </CardDescription>
       </CardHeader>
       <CardContent>
         <ol className="grid gap-2 sm:grid-cols-2">
           {BUILD_STAGES.map((stage) => {
-            const isCurrent = stage.stage === 1;
+            const isCurrent = stage.stage === CURRENT_STAGE;
+            const isShipped = stage.stage < CURRENT_STAGE;
             return (
               <li
                 key={stage.stage}
@@ -60,10 +66,16 @@ export function BuildPlanCard() {
                       Stage {stage.stage} — {stage.title}
                     </p>
                     <Badge
-                      variant={isCurrent ? "accent" : "neutral"}
+                      variant={
+                        isCurrent
+                          ? "accent"
+                          : isShipped
+                            ? "success"
+                            : "neutral"
+                      }
                       className="px-1.5 text-[10px]"
                     >
-                      {isCurrent ? "Current" : "Pending"}
+                      {isCurrent ? "Current" : isShipped ? "Shipped" : "Pending"}
                     </Badge>
                   </div>
                   <p className="mt-1 text-xs leading-5 text-text-secondary">

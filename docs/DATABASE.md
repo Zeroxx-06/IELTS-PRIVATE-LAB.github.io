@@ -1,8 +1,10 @@
 # DATABASE — IELTS LAB — PRIVATE EDITION
 
-> **Status: Stage 2 delivered.** The migration below is real and
-> version-controlled. Practice-stage tables (questions, attempts, results)
-> arrive with Stages 4–9 and will follow the same patterns.
+> **Status: Stage 3 delivered.** The migration below is real and
+> version-controlled. Stage 3 added NO new tables, columns or policies —
+> the dashboard, profile and preferences features run on these existing
+> objects. Practice-stage tables (questions, attempts, results) arrive
+> with Stages 4–9 and will follow the same patterns.
 
 ## Where the schema lives
 
@@ -49,7 +51,7 @@ self-heal in `get_my_access()`. Clients get SELECT + UPDATE on
 and `id` are immutable). No role column — the authoritative role lives in
 `allowed_users`.
 
-### `public.user_preferences` — per-user settings (UI arrives Stage 3)
+### `public.user_preferences` — per-user settings (edited in the app since Stage 3)
 
 | Column | Type | Notes |
 | --- | --- | --- |
@@ -61,6 +63,27 @@ and `id` are immutable). No role column — the authoritative role lives in
 
 Clients get full CRUD on their own row via RLS; `user_id` is never
 updatable (column grants), so ownership cannot be moved.
+
+**Stage 3 usage.** The app reads this table through
+`src/lib/data/preferences.ts` (identity from the session only, every query
+filtered by the caller's own `user_id`) and edits it through
+`src/components/preferences/PreferencesForm.tsx`:
+
+- `test_type` — offered as Academic / General Training (exactly the two
+  CHECK values).
+- `target_band` — offered as 0.0–9.0 in 0.5 steps (all 19 CHECK-valid
+  values), displayed as "7.5" / "9.0".
+- `timezone` — an IANA name chosen from a grouped select; `UTC` (the
+  database default) is always selectable. All personal dates in the app
+  are rendered in this timezone. Legacy runtime spellings are
+  canonicalised on save (for example `Asia/Katmandu` → `Asia/Kathmandu`).
+- A missing row (accounts created before this UI existed) is a normal
+  state: the first save INSERTs the row with `user_id` from the session;
+  later saves UPDATE only the three permitted columns.
+
+The client mirrors the CHECK constraints in
+`src/utils/preferences.ts` and `validatePreferenceValues()`; the database
+remains the authoritative enforcement.
 
 ## Functions, triggers and policies
 
@@ -106,8 +129,11 @@ requires ownership (`auth.uid()`) AND active approval. Full rationale:
 
 ## What later stages will add
 
-- Stage 3: settings UI over `user_preferences`; real statistics tables.
-- Stages 4–9: practice/question/attempt/result tables — each new table
+- Stage 4+: examination, attempt and result tables for real statistics —
+  each new table ships with RLS, least-privilege grants and pgTAP tests
+  from day one. The dashboard's empty states (progress, recent activity)
+  are designed to be filled by those tables.
+- Stages 5–9: practice/question/attempt/result tables — each new table
   ships with RLS, least-privilege grants and pgTAP tests from day one.
 - Storage buckets (writing uploads, speaking recordings) with private
   policies arrive with the stages that need them.
