@@ -1,7 +1,9 @@
 # STAGE 5 COMPLETION REPORT — IELTS Listening Examination Module
 
-Date: 2026-12-29 · Branch: `main` (local workspace; remote sync is governed by
-the Stage-5-independent bundle procedure from the previous session).
+Date: 2026-12-29 · Branch: `main` — synced to GitHub 2026-12-30 (merge commit
+a06f91f: full Stage 1–5 history fast-forwarded over the remote lineage; all
+19 pre-existing remote commits preserved, no force-push; remote tree verified
+byte-identical, matching git tree SHA 60b3e733).
 
 Every claim below maps to a check that was ACTUALLY EXECUTED. Nothing is
 claimed as passed without the evidence listed in §7.
@@ -121,14 +123,14 @@ JWT claims. **Result: 44/44 PASS.** Highlights:
    shows (by design, never invented).
 4. The admin builder's "next number" is a manual field; the validator catches
    mistakes at publish time.
-5. Remote GitHub sync still pending from the earlier session (bundle
-   procedure in `download/SYNC-INSTRUCTIONS.md`); Stage 5 is local-only until
-   you run it.
+5. RESOLVED 2026-12-30: GitHub sync completed — remote history preserved
+   (fast-forward merge, tip d5b7aae); the bundle fallback was never needed.
+   Remaining owner-side steps are the live-database items in §6.
 
 ## 9. Is Stage 5 ready for real use?
-Yes for private, invitation-only use **after** the owner performs the 5
-required manual steps (migration push, bucket check, build, one published
-test, student smoke test). Security boundaries are enforced and tested in
+Yes for private, invitation-only use **after** the owner performs the
+required manual steps in §6 (live-database migration, bucket check, one
+published test, student smoke test). Security boundaries are enforced and tested in
 PostgreSQL; the examination behaviour (timer, autosave, expiry, idempotent
 submit) is server-authoritative.
 
